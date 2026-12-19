@@ -35,6 +35,12 @@ project(power-board C CXX ASM)
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
+# Shared header-only protocol library (sibling directory)
+add_subdirectory(
+    ${CMAKE_CURRENT_LIST_DIR}/../common_protocol
+    ${CMAKE_CURRENT_BINARY_DIR}/common_protocol
+)
+
 # Add executable. Default name is the project name, version 0.1
 
 add_executable(power-board 
@@ -50,8 +56,6 @@ src/drivers/lm75.cpp
 src/drivers/rails.cpp
 src/drivers/estop.cpp
 src/drivers/flashconfig.cpp
-
-src/lib/checksum.cpp
 )
 
 pico_set_program_name(power-board "power-board")
@@ -73,6 +77,7 @@ target_link_libraries(power-board
         hardware_uart
         hardware_pwm
         hardware_flash
+        common_protocol
         )
 
 # Add the standard include files to the build

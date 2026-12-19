@@ -1,6 +1,6 @@
+#include "crc32.h"
 #include "flashconfig.h"
 #include "hardware/flash.h"
-#include "lib/checksum.h"
 #include "pico/flash.h"
 #include "pico/sync.h"
 #include <string.h>
