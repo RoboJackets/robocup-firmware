@@ -1,0 +1,204 @@
+{
+	"artifacts" : 
+	[
+		{
+			"path" : "cmake/stm32cubemx/CMakeFiles/USB_Device_Library.dir/./__/__/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_core.c.obj"
+		},
+		{
+			"path" : "cmake/stm32cubemx/CMakeFiles/USB_Device_Library.dir/./__/__/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c.obj"
+		},
+		{
+			"path" : "cmake/stm32cubemx/CMakeFiles/USB_Device_Library.dir/./__/__/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ioreq.c.obj"
+		},
+		{
+			"path" : "cmake/stm32cubemx/CMakeFiles/USB_Device_Library.dir/./__/__/Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Src/usbd_cdc.c.obj"
+		}
+	],
+	"backtrace" : 1,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"target_link_libraries",
+			"target_sources"
+		],
+		"files" : 
+		[
+			"cmake/stm32cubemx/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 0
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 123,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 0,
+				"line" : 125,
+				"parent" : 0
+			},
+			{
+				"command" : 2,
+				"file" : 0,
+				"line" : 124,
+				"parent" : 0
+			}
+		]
+	},
+	"compileGroups" : 
+	[
+		{
+			"compileCommandFragments" : 
+			[
+				{
+					"fragment" : " -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard  -Wall -fdata-sections -ffunction-sections -fstack-usage -O0 -g3 -std=gnu11"
+				}
+			],
+			"defines" : 
+			[
+				{
+					"backtrace" : 2,
+					"define" : "DEBUG"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "SDMMC_SWDATATIMEOUT=1000U"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "STM32H723xx"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "USE_HAL_DRIVER"
+				},
+				{
+					"backtrace" : 2,
+					"define" : "USE_PWR_LDO_SUPPLY"
+				}
+			],
+			"includes" : 
+			[
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Core/Inc"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../FATFS/Target"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../FATFS/App"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../USB_DEVICE/App"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../USB_DEVICE/Target"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Drivers/STM32H7xx_HAL_Driver/Inc"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Middlewares/Third_Party/FatFs/src"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32H7xx/Include"
+				},
+				{
+					"backtrace" : 2,
+					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Drivers/CMSIS/Include"
+				}
+			],
+			"language" : "C",
+			"languageStandard" : 
+			{
+				"backtraces" : 
+				[
+					1
+				],
+				"standard" : "11"
+			},
+			"sourceIndexes" : 
+			[
+				0,
+				1,
+				2,
+				3
+			]
+		}
+	],
+	"id" : "USB_Device_Library::@768a070a0fe75716b479",
+	"name" : "USB_Device_Library",
+	"paths" : 
+	{
+		"build" : "cmake/stm32cubemx",
+		"source" : "cmake/stm32cubemx"
+	},
+	"sourceGroups" : 
+	[
+		{
+			"name" : "Source Files",
+			"sourceIndexes" : 
+			[
+				0,
+				1,
+				2,
+				3
+			]
+		}
+	],
+	"sources" : 
+	[
+		{
+			"backtrace" : 3,
+			"compileGroupIndex" : 0,
+			"path" : "Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_core.c",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 3,
+			"compileGroupIndex" : 0,
+			"path" : "Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 3,
+			"compileGroupIndex" : 0,
+			"path" : "Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ioreq.c",
+			"sourceGroupIndex" : 0
+		},
+		{
+			"backtrace" : 3,
+			"compileGroupIndex" : 0,
+			"path" : "Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Src/usbd_cdc.c",
+			"sourceGroupIndex" : 0
+		}
+	],
+	"type" : "OBJECT_LIBRARY"
+}

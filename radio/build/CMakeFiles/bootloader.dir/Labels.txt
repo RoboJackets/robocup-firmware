@@ -1,0 +1,13 @@
+# Target labels
+ bootloader
+# Source files and their labels
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/radio/build/CMakeFiles/bootloader
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/radio/build/CMakeFiles/bootloader.rule
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/radio/build/CMakeFiles/bootloader-complete.rule
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/radio/build/bootloader-prefix/src/bootloader-stamp/bootloader-build.rule
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/radio/build/bootloader-prefix/src/bootloader-stamp/bootloader-configure.rule
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/radio/build/bootloader-prefix/src/bootloader-stamp/bootloader-download.rule
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/radio/build/bootloader-prefix/src/bootloader-stamp/bootloader-install.rule
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/radio/build/bootloader-prefix/src/bootloader-stamp/bootloader-mkdir.rule
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/radio/build/bootloader-prefix/src/bootloader-stamp/bootloader-patch.rule
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/radio/build/bootloader-prefix/src/bootloader-stamp/bootloader-update.rule

@@ -1,0 +1,3 @@
+# GPIO0/GPIO1 must remain available on the compact radio.
+# ESP32-C5 default RTC slow clock is internal; do not select external 32k crystal.
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y

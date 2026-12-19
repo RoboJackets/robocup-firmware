@@ -69,6 +69,8 @@ void HAL_PCD_MspInit(PCD_HandleTypeDef* pcdHandle)
   if(pcdHandle->Instance==USB_OTG_HS)
   {
   /* USER CODE BEGIN USB_OTG_HS_MspInit 0 */
+    /* VDD33USB is supplied externally on C4L2. Leave the internal regulator off. */
+    CLEAR_BIT(PWR->CR3, PWR_CR3_USBREGEN);
 
   /* USER CODE END USB_OTG_HS_MspInit 0 */
 

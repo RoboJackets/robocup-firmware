@@ -5,15 +5,33 @@ set(CMAKE_C_COMPILER_ID GNU)
 set(CMAKE_CXX_COMPILER_ID GNU)
 
 # Some default GCC settings
-# arm-none-eabi- must be part of path environment
 set(TOOLCHAIN_PREFIX                arm-none-eabi-)
 
-set(CMAKE_C_COMPILER                ${TOOLCHAIN_PREFIX}gcc)
-set(CMAKE_ASM_COMPILER              ${CMAKE_C_COMPILER})
-set(CMAKE_CXX_COMPILER              ${TOOLCHAIN_PREFIX}g++)
-set(CMAKE_LINKER                    ${TOOLCHAIN_PREFIX}g++)
-set(CMAKE_OBJCOPY                   ${TOOLCHAIN_PREFIX}objcopy)
-set(CMAKE_SIZE                      ${TOOLCHAIN_PREFIX}size)
+file(GLOB PLATFORMIO_TOOLCHAIN_BIN_DIRS
+    "$ENV{HOME}/.platformio/packages/toolchain-gccarmnoneeabi*/bin"
+)
+find_program(ARM_NONE_EABI_GCC
+    NAMES ${TOOLCHAIN_PREFIX}gcc
+    HINTS ${PLATFORMIO_TOOLCHAIN_BIN_DIRS}
+)
+if(NOT ARM_NONE_EABI_GCC)
+    message(FATAL_ERROR
+        "ARM GCC not found. Install the GNU Arm Embedded Toolchain or add "
+        "arm-none-eabi-gcc to PATH."
+    )
+endif()
+
+get_filename_component(TOOLCHAIN_BIN_DIR "${ARM_NONE_EABI_GCC}" DIRECTORY)
+if(NOT EXISTS "${TOOLCHAIN_BIN_DIR}/${TOOLCHAIN_PREFIX}g++")
+    message(FATAL_ERROR "ARM C++ compiler not found beside ${ARM_NONE_EABI_GCC}.")
+endif()
+
+set(CMAKE_C_COMPILER                "${ARM_NONE_EABI_GCC}")
+set(CMAKE_ASM_COMPILER              "${CMAKE_C_COMPILER}")
+set(CMAKE_CXX_COMPILER              "${TOOLCHAIN_BIN_DIR}/${TOOLCHAIN_PREFIX}g++")
+set(CMAKE_LINKER                    "${TOOLCHAIN_BIN_DIR}/${TOOLCHAIN_PREFIX}g++")
+set(CMAKE_OBJCOPY                   "${TOOLCHAIN_BIN_DIR}/${TOOLCHAIN_PREFIX}objcopy")
+set(CMAKE_SIZE                      "${TOOLCHAIN_BIN_DIR}/${TOOLCHAIN_PREFIX}size")
 
 set(CMAKE_EXECUTABLE_SUFFIX_ASM     ".elf")
 set(CMAKE_EXECUTABLE_SUFFIX_C       ".elf")

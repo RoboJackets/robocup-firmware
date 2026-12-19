@@ -1,0 +1,15 @@
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_def.h:424:26:SWAPBYTE	32	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:104:20:USBD_StdDevReq	24	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:167:20:USBD_StdItfReq	24	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:239:20:USBD_StdEPReq	24	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:434:13:USBD_GetDescriptor	24	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:688:13:USBD_SetAddress	24	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:729:27:USBD_SetConfig	24	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:827:13:USBD_GetConfig	16	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:861:13:USBD_GetStatus	16	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:902:13:USBD_SetFeature	16	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:928:13:USBD_ClrFeature	16	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:956:6:USBD_ParseSetupRequest	24	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:985:6:USBD_CtlError	16	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:1002:6:USBD_GetString	32	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Middlewares/ST/STM32_USB_Device_Library/Core/Src/usbd_ctlreq.c:1038:16:USBD_GetLen	24	static

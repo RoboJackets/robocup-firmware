@@ -1,0 +1,8 @@
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/FATFS/Target/user_diskio.c:51:13:sd_present	8	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/FATFS/Target/user_diskio.c:52:13:SD_WaitReady	16	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/FATFS/Target/user_diskio.c:62:13:SD_Range	40	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/FATFS/Target/user_diskio.c:101:9:USER_initialize	16	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/FATFS/Target/user_diskio.c:126:9:USER_status	16	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/FATFS/Target/user_diskio.c:146:9:USER_read	40	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/FATFS/Target/user_diskio.c:173:9:USER_write	40	static
+/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/FATFS/Target/user_diskio.c:200:9:USER_ioctl	16	static

@@ -19,7 +19,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 # Set the project name
-set(CMAKE_PROJECT_NAME ControlBoard_Testing)
+set(CMAKE_PROJECT_NAME NewFolder)
 
 # Enable compile command to ease indexing with e.g. clangd
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
@@ -36,6 +36,10 @@ add_executable(${CMAKE_PROJECT_NAME})
 
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
+
+# Assembly test: the HAL default SDMMC_SWDATATIMEOUT is UINT32_MAX ms.
+# Propagate to all HAL and app compilation units (not only main.c).
+target_compile_definitions(stm32cubemx INTERFACE SDMMC_SWDATATIMEOUT=1000U)
 
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
