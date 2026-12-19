@@ -82,7 +82,7 @@ rule C_COMPILER__FatFs_unscanned_Debug
 # Rule for re-running cmake.
 
 rule RERUN_CMAKE
-  command = /usr/bin/cmake --regenerate-during-build -S/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder -B/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/build/Debug
+  command = /usr/bin/cmake --regenerate-during-build -S/home/narnarfighter007/Documents/robocup-firmware/control -B/home/narnarfighter007/Documents/robocup-firmware/control/build/Debug
   description = Re-running CMake...
   generator = 1
 

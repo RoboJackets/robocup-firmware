@@ -191,7 +191,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/build/Debug"
+			"value" : "/home/narnarfighter007/Documents/robocup-firmware/control/build/Debug"
 		},
 		{
 			"name" : "CMAKE_CACHE_MAJOR_VERSION",
@@ -631,7 +631,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/build/Debug/CMakeFiles/pkgRedirects"
+			"value" : "/home/narnarfighter007/Documents/robocup-firmware/control/build/Debug/CMakeFiles/pkgRedirects"
 		},
 		{
 			"name" : "CMAKE_GENERATOR",
@@ -691,7 +691,7 @@
 				}
 			],
 			"type" : "INTERNAL",
-			"value" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder"
+			"value" : "/home/narnarfighter007/Documents/robocup-firmware/control"
 		},
 		{
 			"name" : "CMAKE_INSTALL_PREFIX",
@@ -1171,7 +1171,7 @@
 				}
 			],
 			"type" : "UNINITIALIZED",
-			"value" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/gcc-arm-none-eabi.cmake"
+			"value" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/gcc-arm-none-eabi.cmake"
 		},
 		{
 			"name" : "CMAKE_UNAME",
@@ -1211,7 +1211,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/build/Debug"
+			"value" : "/home/narnarfighter007/Documents/robocup-firmware/control/build/Debug"
 		},
 		{
 			"name" : "NewFolder_IS_TOP_LEVEL",
@@ -1235,7 +1235,7 @@
 				}
 			],
 			"type" : "STATIC",
-			"value" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder"
+			"value" : "/home/narnarfighter007/Documents/robocup-firmware/control"
 		}
 	],
 	"kind" : "cache",

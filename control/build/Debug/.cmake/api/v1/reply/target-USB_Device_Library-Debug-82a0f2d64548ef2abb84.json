@@ -88,51 +88,51 @@
 			[
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Core/Inc"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../Core/Inc"
 				},
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../FATFS/Target"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../FATFS/Target"
 				},
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../FATFS/App"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../FATFS/App"
 				},
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../USB_DEVICE/App"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../USB_DEVICE/App"
 				},
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../USB_DEVICE/Target"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../USB_DEVICE/Target"
 				},
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Drivers/STM32H7xx_HAL_Driver/Inc"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../Drivers/STM32H7xx_HAL_Driver/Inc"
 				},
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy"
 				},
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Middlewares/Third_Party/FatFs/src"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../Middlewares/Third_Party/FatFs/src"
 				},
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc"
 				},
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc"
 				},
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32H7xx/Include"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32H7xx/Include"
 				},
 				{
 					"backtrace" : 2,
-					"path" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx/../../Drivers/CMSIS/Include"
+					"path" : "/home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx/../../Drivers/CMSIS/Include"
 				}
 			],
 			"language" : "C",

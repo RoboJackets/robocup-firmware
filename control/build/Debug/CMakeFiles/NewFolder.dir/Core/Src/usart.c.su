@@ -1,4 +1,4 @@
-/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Core/Src/usart.c:32:6:MX_USART6_UART_Init	8	static
-/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Core/Src/usart.c:76:6:MX_USART10_UART_Init	8	static
-/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Core/Src/usart.c:119:6:HAL_UART_MspInit	240	static
-/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Core/Src/usart.c:208:6:HAL_UART_MspDeInit	16	static
+/home/narnarfighter007/Documents/robocup-firmware/control/Core/Src/usart.c:32:6:MX_USART6_UART_Init	8	static
+/home/narnarfighter007/Documents/robocup-firmware/control/Core/Src/usart.c:76:6:MX_USART10_UART_Init	8	static
+/home/narnarfighter007/Documents/robocup-firmware/control/Core/Src/usart.c:119:6:HAL_UART_MspInit	240	static
+/home/narnarfighter007/Documents/robocup-firmware/control/Core/Src/usart.c:208:6:HAL_UART_MspDeInit	16	static

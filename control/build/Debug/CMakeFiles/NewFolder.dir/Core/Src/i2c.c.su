@@ -1,6 +1,6 @@
-/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Core/Src/i2c.c:33:6:MX_I2C1_Init	8	static
-/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Core/Src/i2c.c:76:6:MX_I2C2_Init	8	static
-/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Core/Src/i2c.c:119:6:MX_I2C3_Init	8	static
-/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Core/Src/i2c.c:162:6:MX_I2C4_Init	8	static
-/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Core/Src/i2c.c:205:6:HAL_I2C_MspInit	264	static
-/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/Core/Src/i2c.c:352:6:HAL_I2C_MspDeInit	16	static
+/home/narnarfighter007/Documents/robocup-firmware/control/Core/Src/i2c.c:33:6:MX_I2C1_Init	8	static
+/home/narnarfighter007/Documents/robocup-firmware/control/Core/Src/i2c.c:76:6:MX_I2C2_Init	8	static
+/home/narnarfighter007/Documents/robocup-firmware/control/Core/Src/i2c.c:119:6:MX_I2C3_Init	8	static
+/home/narnarfighter007/Documents/robocup-firmware/control/Core/Src/i2c.c:162:6:MX_I2C4_Init	8	static
+/home/narnarfighter007/Documents/robocup-firmware/control/Core/Src/i2c.c:205:6:HAL_I2C_MspInit	264	static
+/home/narnarfighter007/Documents/robocup-firmware/control/Core/Src/i2c.c:352:6:HAL_I2C_MspDeInit	16	static

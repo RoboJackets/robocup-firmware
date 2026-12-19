@@ -150,8 +150,8 @@
 	"kind" : "cmakeFiles",
 	"paths" : 
 	{
-		"build" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/build/Debug",
-		"source" : "/home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder"
+		"build" : "/home/narnarfighter007/Documents/robocup-firmware/control/build/Debug",
+		"source" : "/home/narnarfighter007/Documents/robocup-firmware/control"
 	},
 	"version" : 
 	{

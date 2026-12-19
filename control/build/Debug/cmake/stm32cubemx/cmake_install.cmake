@@ -1,4 +1,4 @@
-# Install script for directory: /home/narnarfighter007/Documents/ControlBoardTesting/ControlBoard2027_C4L2_Assembly_Test_Integrated/NewFolder/cmake/stm32cubemx
+# Install script for directory: /home/narnarfighter007/Documents/robocup-firmware/control/cmake/stm32cubemx
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
