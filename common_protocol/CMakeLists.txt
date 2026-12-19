@@ -21,4 +21,5 @@ target_compile_features(common_protocol INTERFACE
 # on install/export later. Not required for building.
 target_sources(common_protocol INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/crc32.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/uart_power.h
 )
