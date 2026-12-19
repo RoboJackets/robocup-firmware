@@ -78,7 +78,9 @@ enum FIFO_MESSAGE {
             // start the shutdown sequence. This should only be called on
             // critical errors
 };
-#define WATCHDOG_TIMEOUT_US 1000 // 1 ms
+/* Hardware Watchdog */
+
+#define WATCHDOG_TIMEOUT_MS 50 // 50 ms
 
 /* User eXperience */
 

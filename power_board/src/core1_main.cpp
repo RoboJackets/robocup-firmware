@@ -5,6 +5,7 @@
 #include "hardware.h"
 #include "hardware/flash.h"
 #include "hardware/gpio.h"
+#include "hardware/watchdog.h"
 #include "pico/flash.h"
 #include "pico/stdlib.h"
 #include "pico/sync.h"
@@ -98,6 +99,10 @@ void core1_main() {
   // wait for estop to be confirmed working
   EStop::init();
 
+  // Arm the hardware watchdog.
+  watchdog_start_tick(12);
+  watchdog_enable(WATCHDOG_TIMEOUT_MS, true);
+
   // bind the INA226 UVLO handler
   gpio_add_raw_irq_handler(INT_CURRENT_PIN, ina226_interrupt_handler);
   gpio_set_irq_enabled(INT_CURRENT_PIN, GPIO_IRQ_EDGE_FALL, true);
@@ -121,6 +126,9 @@ void core1_main() {
   uint32_t cont_overcurrent_counter = 0;
 
   while (true) {
+    // Heartbeat for the hardware watchdog
+    watchdog_update();
+
     stat_tick++;
 
     if (EStop::triggered()) {

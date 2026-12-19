@@ -77,6 +77,7 @@ target_link_libraries(power-board
         hardware_uart
         hardware_pwm
         hardware_flash
+        hardware_watchdog
         common_protocol
         )
 

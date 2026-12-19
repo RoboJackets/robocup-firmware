@@ -4,6 +4,7 @@
 #include "drivers/ina226.h"
 #include "hardware.h"
 #include "hardware/gpio.h"
+#include "hardware/watchdog.h"
 #include "pico/stdlib.h"
 #include <stdio.h>
 
@@ -102,6 +103,8 @@ bool Rails::set_12V(bool enabled) {
       startup_success = true;
       break;
     }
+    // heartbeat for the hardware watchdog
+    watchdog_update();
     sleep_us(10);
   }
 
@@ -239,6 +242,9 @@ bool Rails::set_VBATT(bool enabled) {
 
   bool startup_success = false;
   while (time_us_64() < timeout_thresh) {
+
+    // heartbeat for the hardware watchdog
+    watchdog_update();
 
     // are we done yet?
     if (gpio_get(OK_VBATT_PIN)) {

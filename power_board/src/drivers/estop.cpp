@@ -3,6 +3,7 @@
 #include "hardware.h"
 #include "hardware/gpio.h"
 #include "hardware/pwm.h"
+#include "hardware/watchdog.h"
 #include "pico/stdlib.h"
 #include "rails.h"
 #include <stdio.h>
@@ -100,6 +101,8 @@ bool EStop::sleep_safe_ms(uint64_t ms) {
     if (EStop::triggered()) {
       return false;
     } else {
+      // heartbeat for the hardware watchdog
+      watchdog_update();
       sleep_ms(1);
     }
   }

@@ -4,9 +4,23 @@
 #include "drivers/lm75.h"
 #include "hardware/adc.h"
 #include "hardware/gpio.h"
+#include "hardware/watchdog.h"
 #include "pico/multicore.h"
 #include "pico/stdlib.h"
 #include <stdio.h>
+
+/**
+ * @brief Sleep while kicking hardware watchdog
+ *
+ * @param ms ms to sleep
+ */
+static void panic_sleep(int32_t ms) {
+  while (ms > 0) {
+    watchdog_update();
+    sleep_ms(1);
+    ms -= 1;
+  }
+}
 
 void critical_panic(const char *msg) {
   // flash SOS on IND_SYSTEM and print msg before every SOS
@@ -26,28 +40,28 @@ void critical_panic(const char *msg) {
     // S
     for (int16_t i = 0; i < 3; i++) {
       gpio_put(IND_SYSTEM_PIN, true);
-      sleep_ms(delay_unit);
+      panic_sleep(delay_unit);
       gpio_put(IND_SYSTEM_PIN, false);
-      sleep_ms(delay_unit);
+      panic_sleep(delay_unit);
     }
 
     // O
     for (int16_t i = 0; i < 3; i++) {
       gpio_put(IND_SYSTEM_PIN, true);
-      sleep_ms(delay_unit * 2);
+      panic_sleep(delay_unit * 2);
       gpio_put(IND_SYSTEM_PIN, false);
-      sleep_ms(delay_unit * 2);
+      panic_sleep(delay_unit * 2);
     }
 
     // S
     for (int16_t i = 0; i < 3; i++) {
       gpio_put(IND_SYSTEM_PIN, true);
-      sleep_ms(delay_unit);
+      panic_sleep(delay_unit);
       gpio_put(IND_SYSTEM_PIN, false);
-      sleep_ms(delay_unit);
+      panic_sleep(delay_unit);
     }
 
-    sleep_ms(delay_unit * 2);
+    panic_sleep(delay_unit * 2);
   }
 }
 
