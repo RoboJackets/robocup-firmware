@@ -27,3 +27,7 @@ Dribbler control board
 ## [Speaker](/expansions/speaker/README.md)
 
 Speaker and Eyes control board
+
+## [Notes and Tutorials](/docs/)
+
+`/docs` contains additional infromation and tutorials for using the robots
