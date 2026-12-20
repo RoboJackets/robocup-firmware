@@ -113,36 +113,55 @@ The general process for adding a new `.c` file is:
 ### USB serial monitor
 
 Now use your favorite serial monitor tool set to 115200 baude and you should see the STM outputting to the serial monitor with your new firmware!
-
 ## Hardware
+The **ControlBoard2027 (C4L2)** uses an **STM32H723ZGT6 (Arm Cortex-M7)** and interfaces with a separate **RadioBoard2027** containing an **ESP32-C5-WROOM-1U-N8R8**. The radio is intended to provide 2.4/5 GHz Wi-Fi through ESP-Hosted over SPI; ESP-Hosted integration has not yet been verified.
+The board uses a **25 MHz HSE crystal**, with the CPU/SYSCLK running at 240 MHz, AHB/AXI at 120 MHz, APB1–4 at 60 MHz, and USB/SDMMC2/SPI1–3 kernel clocks at 48 MHz. SPI6 uses the 25 MHz HSE directly. Firmware uses STM32 HAL, C/C++, and FreeRTOS with the CMSIS-RTOS v2 interface.
+The pin assignments below follow the STM32CubeMX pinout report ([control.pdf](docs/control.pdf)) and the corresponding [control.ioc](control.ioc) configuration.
 
-The **ControlBoard2027** is based on an **STM32H723ZGT6 (Cortex-M7)** and interfaces with a separate **RadioBoard2027** built around an **ESP32-C5-WROOM-1U-N8R8**. The radio board is intended to provide 2.4/5 GHz Wi-Fi via ESP-Hosted over SPI; this integration has **not yet been verified**.
-
-The board uses a **25 MHz HSE crystal**. The current CubeMX clock plan targets a **240 MHz system clock** and a **48 MHz USB/SDMMC kernel clock**. Firmware uses STM32 HAL, with **no FreeRTOS** during initial bring-up.
-
-| Interface | MCU pins / connection | Hardware |
-| --- | --- | --- |
-| USB device (USB_OTG_HS, internal full-speed PHY) | PA11 D−, PA12 D+, PA9 VBUS GPIO | USB-C, DFU programming and CDC serial |
-| SPI1 | PA5 SCK, PA6 MISO, PA7 MOSI; PC5/PB0/PB1/PB2/PF11 CS | Four motor modules and dribbler |
-| SPI2 (TX only) | PB13 SCK, PB15 MOSI | Five RGB/DotStar LEDs |
-| SPI3 | PB3 SCK, PB4 MISO, PD6 MOSI; PB5 CS, PB6 HANDSHAKE, PB7 DATA_READY, PE1 RESET | ESP32-C5 radio daughterboard |
-| I2C1 | PB8 SCL, PB9 SDA | SSD1306 128×64 OLED |
-| I2C2 | PB10 SCL, PB11 SDA | Kicker board |
-| I2C4 | PF14 SCL, PF15 SDA | Two expansion connectors (shared bus) |
-| I2C5 | PF1 SCL, PF0 SDA; PF3/PF2 interrupt inputs | LSM6DSV320X IMU at 7-bit address `0x6A` |
-| SDMMC1 | PC8–PC11 D0–D3, PC12 CK, PD2 CMD | microSD socket, 4-bit bus |
-| UART4 | PA0 TX, PA1 RX | Powerboard communication |
-| Buttons | PE4, PC13, PC14 | Three active-low user buttons (EXTI) |
-| Robot ID DIP | PF7–PF10, PC0–PC1 | Six active-low switches, sampled at startup |
-| Power-source sense | PA2, PA3 | Powerboard-supplied 5 V / 3.3 V status |
-| SWD | PA13 SWDIO, PA14 SWCLK, NRST | External debugger/programmer header |
+| Interface | STM32 pins | Signal labels | Hardware / purpose |
+| --- | --- | --- | --- |
+| USB_OTG_HS | `PA11`, `PA12` | D−, D+ | USB-C DFU and CDC serial |
+| SPI1 | `PB3`, `PB4`, `PB5` | SCK, MISO, MOSI | ESP32-C5 radio bus |
+| | `PG15` | `ESP_SPI_CS` | Radio chip select |
+| | `PB7` | `ESP_HANDSHAKE` | ESP ready for SPI transaction |
+| | `PB6` | `ESP_DATA_READY` | ESP has pending data for STM32 |
+| | `PE1` | `ESP_RST` | Active-low radio reset |
+| SPI2 | `PB13`, `PB14`, `PB15` | SCK, MISO, MOSI | Rear motor bus |
+| | `PB12`, `PD8` | `MOTOR1_SPI_CS`, `MOTOR2_SPI_CS` | Rear motor chip selects |
+| SPI3 | `PC10`, `PC11`, `PC12` | SCK, MISO, MOSI | Front motor and dribbler bus |
+| | `PD0`, `PD2`, `PD1` | `MOTOR0_SPI_CS`, `MOTOR3_SPI_CS`, `DRIBBLER_SPI_CS` | Front motor and dribbler chip selects |
+| SPI6 (TX only) | `PA5`, `PA7` | SCK, MOSI | Five RGB/DotStar SK9822 LEDs |
+| I2C1 | `PB8`, `PB9` | SCL, SDA | Kicker board |
+| I2C2 | `PF1`, `PF0` | SCL, SDA | Two expansion connectors |
+| I2C3 | `PA8`, `PC9` | SCL, SDA | SH1106 128×64 OLED (`0x3C`) |
+| I2C4 | `PD12`, `PD13` | SCL, SDA | LSM6DSV32X IMU (`0x6A`) |
+| | `PF2`, `PF3` | `GYRO_EXTI`, `ACCEL_EXTI` | Gyroscope and accelerometer interrupts |
+| SDMMC2 | `PG9`–`PG12`, `PD6`, `PD7` | D0–D3, CK, CMD | microSD 4-bit interface |
+| | `PD5` | `SD_DET` | Active-low card detection |
+| USART10 | `PE3`, `PE2` | `PWR_UART_TX`, `PWR_UART_RX` | Powerboard communication |
+| USART6 | `PC6`, `PC7` | `DEBUG_UART_TX`, `DEBUG_UART_RX` | Debug UART |
+| User buttons | `PD11`, `PD14`, `PD15` | `USER_EXTI0`–`USER_EXTI2` | Three active-low user buttons |
+| Robot ID DIP | `PE7`–`PE10`, `PE14`, `PE15` | `DIP0`–`DIP5` | Six active-low Robot ID bits |
+| Power-source sense | `PE5`, `PE4`, `PA9` | `PWR_SRC_5V`, `PWR_SRC_3V3`, `VBUS_SENSE` | 5 V, 3.3 V and USB supply status |
+| SWD | `PA13`, `PA14`, `NRST` | SWDIO, SWCLK, RESET | External debugger/programmer |
+| HSE oscillator | `PH0`, `PH1` | OSC_IN, OSC_OUT | 25 MHz external crystal |
 
 ## Firmware and hardware notes
-
-- **USB:** The board uses USB_OTG_HS with its **internal full-speed PHY**. Hardware VBUS sensing must be **disabled**; PA9 is a GPIO used for software-controlled USB connect/disconnect. A valid 48 MHz USB clock is required.
-- **Clock/power:** The current 240 MHz AHB/AXI clock plan requires **VOS0** with internal LDO supply. Check generated initialization after CubeMX regeneration.
-- **GPIO safety:** Motor and radio chip selects start **high** (inactive). Radio reset PE1 is **open-drain**, initially released. The six robot-ID DIP switches are active-low; switch ON means bit `1` after inversion.
-- **USB-only current budget:** Avoid high radio transmit duty cycles or expansion loads. Keep the LED chain within the board spec's **100 mA USB-only** budget. Please max RGB values to 100.
-- **Powerboard UART:** Do not actively drive UART4 TX when the external powerboard is absent.
-- **Code generation:** Preserve additions inside CubeMX `USER CODE` sections. Recheck generated pin states, peripheral initialization order, USB settings, clocks, and any modified vendor HAL code when regenerating.
-- **Power jumpers:** Inspect the six shunts and the powerboard cable before applying external power. Never move jumpers while powered; incorrect jumper orientation can short supplies.
+- **Application architecture:** `control_init()` in `Core/Src/control.cpp` is called from `MX_FREERTOS_Init()` before the scheduler starts. Implement application tasks and subsystem drivers in separate source files rather than placing application logic directly in the generated `main.c`.
+- **FreeRTOS:** The project uses FreeRTOS V10.6.2 with CMSIS-RTOS v2, preemptive scheduling, a 1 kHz scheduler tick, and a 64 KB heap using `heap_4`. Both static and dynamic allocation are supported. The generated `defaultTask` deletes itself because application tasks are created through `control_init()`. Use `vTaskDelay()` or `vTaskDelayUntil()` instead of busy-waiting. Native FreeRTOS `xTaskCreate()` stack sizes are specified in words, whereas CMSIS-RTOS v2 stack sizes are specified in bytes.
+- **Interrupt priorities:** `configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY` is set to 5. Interrupts calling FreeRTOS `FromISR` functions must have a numerical NVIC priority of 5 or greater. Keep interrupt handlers short and defer substantial processing to tasks.
+- **Peripheral initialization:** Only GPIO, SPI1 and SPI6 are automatically initialized in `main.c`. Other peripheral initialization calls are deferred. Each subsystem must initialize its required peripherals before accessing them.
+- **USB printing:** The library in `Core/Lib/usb_print` redirects standard `printf()` output to USB CDC using a FreeRTOS stream buffer and mutex. `USB_Print_Init()` initializes the printing infrastructure, and `TaskUSB` handles transmission. Output may be dropped before the scheduler starts or when the transmit buffer is full. Do not call `printf()` from interrupt handlers.
+- **SPI:** SPI1 operates at 3 MHz, SPI2 and SPI3 at 6 MHz, and SPI6 at 3.125 MHz. Protect shared SPI buses against concurrent transactions from multiple tasks.
+- **I2C:** I2C1, I2C3 and I2C4 are configured for 400 kHz Fast Mode. I2C2 is configured for 100 kHz Standard Mode. Protect shared I2C buses against concurrent access from multiple tasks.
+- **GPIO safety:** All SPI chip selects must initialize high (inactive). The radio reset output is open-drain and initially released; do not actively drive it high.
+- **Radio:** ESP-Hosted integration remains unverified. Use the compact RadioBoard2027 connector pinout rather than the older prototype pinout.
+- **OLED:** The SH1106 requires a compatible driver that accounts for its page addressing and 132-column display RAM. SSD1306 drivers are not directly interchangeable.
+- **IMU:** The expected `WHO_AM_I` value is `0x70` at register `0x0F`.
+- **SD card:** FatFs is configured with a user-defined disk interface. The current `user_diskio.c` is a generated placeholder, and `get_fattime()` returns zero. A functional disk driver and timestamp implementation are required. Missing cards and filesystem failures must be nonfatal. Serialize filesystem access between tasks unless FatFs reentrancy is explicitly configured.
+- **Robot ID:** Invert the GPIO readings so that a switch in the ON position represents a logical `1`. DIP0 is the least significant bit and DIP5 is the most significant bit.
+- **User buttons:** Implement software debouncing and use ISR-safe task notifications or queues to forward button events to application tasks.
+- **LEDs:** Keep the LED chain within the 100 mA current budget. Limit individual RGB channel values to *100 out of 255* and adjust global brightness accordingly.
+- **Voltage scaling:** The STM32 uses its internal LDO in VOS2 mode, which supports the configured 240 MHz CPU frequency. When modifying the clock tree, ensure voltage scaling and flash wait states satisfy the STM32H723 operating limits.
+- **Floating-point operations:** `FreeRTOSConfig.h` currently sets `configENABLE_FPU` to `0`. Verify floating-point context handling before implementing floating-point control or estimation tasks.
+- **Code generation:** Preserve custom code inside STM32CubeMX `USER CODE` sections or separate source files. Integrate custom libraries through CMake. Verify peripheral initialization, GPIO startup states, interrupt priorities, clock settings and middleware configuration after regeneration. The project uses STM32CubeMX 6.19.0 and STM32Cube FW_H7 V1.13.1.
