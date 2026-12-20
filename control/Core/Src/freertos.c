@@ -116,6 +116,10 @@ void MX_FREERTOS_Init(void) {
 void StartDefaultTask(void *argument)
 {
   /* USER CODE BEGIN StartDefaultTask */
+  
+  // This task is not needed so immediately free memory
+  vTaskDelete(NULL);
+
   for(;;)
   {
     // Unused
