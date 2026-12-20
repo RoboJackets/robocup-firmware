@@ -48,7 +48,7 @@ int _write(int file, char *ptr, int len)
 }
 
 /* Background task that handles PA9 VBUS detection and flushes bytes to USB CDC */
-void vUsbServiceTask(void *pvParameters)
+void TaskUSB(void *pvParameters)
 {
     (void)pvParameters;
 
