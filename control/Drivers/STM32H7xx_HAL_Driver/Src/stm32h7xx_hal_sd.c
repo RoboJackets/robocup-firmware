@@ -2404,7 +2404,7 @@ HAL_StatusTypeDef HAL_SD_GetCardInfo(const SD_HandleTypeDef *hsd, HAL_SD_CardInf
   */
 HAL_StatusTypeDef HAL_SD_ConfigWideBusOperation(SD_HandleTypeDef *hsd, uint32_t WideMode)
 {
-  SDMMC_InitTypeDef Init;
+  SDMMC_InitTypeDef Init = {0U};
   uint32_t errorstate;
   uint32_t sdmmc_clk;
 
@@ -2468,12 +2468,16 @@ HAL_StatusTypeDef HAL_SD_ConfigWideBusOperation(SD_HandleTypeDef *hsd, uint32_t 
       {
         Init.ClockDiv = hsd->Init.ClockDiv;
       }
-      else if (hsd->SdCard.CardSpeed == CARD_ULTRA_HIGH_SPEED)
+#if (USE_SD_TRANSCEIVER != 0U)
+      else if ((hsd->SdCard.CardSpeed == CARD_ULTRA_HIGH_SPEED) &&
+               (hsd->Init.TranceiverPresent == SDMMC_TRANSCEIVER_PRESENT))
       {
         /* UltraHigh speed SD card,user Clock div */
         Init.ClockDiv = hsd->Init.ClockDiv;
       }
-      else if (hsd->SdCard.CardSpeed == CARD_HIGH_SPEED)
+#endif /* USE_SD_TRANSCEIVER */
+      else if ((hsd->SdCard.CardSpeed == CARD_HIGH_SPEED) ||
+               (hsd->SdCard.CardSpeed == CARD_ULTRA_HIGH_SPEED))
       {
         /* High speed SD card, Max Frequency = 50Mhz */
         if (hsd->Init.ClockDiv == 0U)
@@ -3178,7 +3182,7 @@ static uint32_t SD_PowerON(SD_HandleTypeDef *hsd)
     errorstate = SDMMC_CmdAppCommand(hsd->Instance, 0);
     if (errorstate != HAL_SD_ERROR_NONE)
     {
-      return errorstate;
+      return HAL_SD_ERROR_UNSUPPORTED_FEATURE;
     }
   }
   /* SD CARD */

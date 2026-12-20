@@ -1,3 +1,14 @@
+# -----------------------------------------------------------------------------
+# File: starm-clang.cmake
+#
+# ST ARM Clang toolchain configuration for STM32 projects.
+# This file configures the compiler, linker, and library
+# options for Clang-based builds targeting STM32 devices.
+#
+# NOTE:
+#   This file is generated only once,
+#   User is free to modify the file as much as necessary.
+# -----------------------------------------------------------------------------
 set(CMAKE_SYSTEM_NAME               Generic)
 set(CMAKE_SYSTEM_PROCESSOR          arm)
 
