@@ -21,9 +21,11 @@ Main Control Board firmware for managing all robot subsystems. See `/docs` for t
    - Generates all the annoying pin configuration code in firmware for you.
    - We are using just STM32CubeMX, not STM32CubeMX2  
    - Please use **the guide linked above** if you want more information about setting your STM chip for firmware development.
-- **STM32CubeIDE for Visual Studio Code**
+- **STM32CubeIDE for Visual Studio Code** ([Download Link](https://marketplace.visualstudio.com/items?itemName=stmicroelectronics.stm32-vscode-extension))
    - VSCode Extension that allows us to compile STM firmware binaries right on VSCode.
    - Make sure you install the bundle, not just the Core, Debugger, etc.
+
+![](/docs/img/STM32_VSCode.png)
 
 ### Clone and build
 
@@ -47,7 +49,7 @@ cmake --build build/Debug
 
 3. When the STM32 VSCode extension is done loading with your project, you will see a "build" button on the bottom left. This is used to compile your code and output an ELF (compiled binary) `build/Debug/control.elf`.
 
-![](control/docs/readme_images/Build_Button.png)
+![](/docs/img/Build_Button.png)
 <p style="text-align: center;">
    Successful build: <code>exit code 0</code>; the ELF is written to <code>build/Debug</code>.
 </p>
@@ -55,14 +57,43 @@ cmake --build build/Debug
 > [!Tip]
 > The .elf is a binary file that contains ARM Cortex-M7 firmware; it must be programmed onto the STM32. A successful build is not proof that the firmware works on hardware.
 
+## Programming over USB-C (DFU)
+
+1. Hold **BOOT0**, press and release **RESET**, then release **BOOT0** to enter the STM32 ROM DFU bootloader.
+2. Confirm your computer sees the DFU device. Windows should check Device Manager. On Linux:
+
+   ```bash
+   lsusb -d 0483:df11
+   dfu-util -l -d 0483:df11
+   ```
+
+3. Open **STM32CubeProgrammer**, change the connection interface from **ST-LINK** to **USB**, and connect to the detected DFU port.
+![](/docs/img/Cube_Programmer_Menu.png)
+> [!NOTE]
+> The STM will not show up as a connectable device unless it is in bootmode. Select the port dropdown to select the USB port.
+
+4. Under **Erasing & Programming**, select the built `.elf`, enable **Verify programming**, and start programming. Confirm the log reports **Download verified successfully**.
+![](/docs/img/Cube_Programmer_Program.png)
+
+5. Disconnect from CubeProgrammer and press RESET (maybe a few times) to boot the application on the STM board.
+
+> [!TIP]
+> The DFU bootloader is **not** the USB serial monitor. The application must boot and enumerate its own CDC interface.
+
+### USB serial monitor
+
+Now use your favorite serial monitor tool set to 115200 baude and you should see the STM outputting to the serial monitor with your new firmware!
+![](/docs/img/Serial_Monitor.png)
+
 ### Where to Write Code
 
 Almost all user code should be linked in some way through `/Core/Src/control.cpp` as to be able to use C++ functionality, and any driver functionality should be stored to separated folders in `/Core/Lib`. Refer to the STM specific caveats below for common pitfalls:
 
 #### STM Code Environment
 
-#### Caveat #1: You can only write code in defined `USER CODE` sections
+#### Caveat #1: You can only write code in defined `USER CODE` sections (of pregened files)
 There are explicit sections in the code where you can actually write code in the `Core/Src` folder (which is where pretty much all your code will be written). Wherever you see a ``/* USER CODE BEGIN ...*/``, you can write code up until you see a ``/* USER CODE END ... */``. Each user code section is for specific types of code (includes, private variables, hardware interrupt handlers, etc.). Look through `main.c` to find where you should put your code.
+![](/docs/img/USER_CODE_EX.png)
 
 > [!WARNING]
 > If you write code outside these sections, the compiler either yell at you or silently overwrite your code. If you generate new project code via STM32CubeMX, you *will* get your code replaced if not in user sections.
@@ -88,31 +119,7 @@ The general process for adding a new `.c` file is:
 
 - add file to "target_sources"
 
-## Programming over USB-C (DFU)
 
-1. Hold **BOOT0**, press and release **RESET**, then release **BOOT0** to enter the STM32 ROM DFU bootloader.
-2. Confirm your computer sees the DFU device. Windows should check Device Manager. On Linux:
-
-   ```bash
-   lsusb -d 0483:df11
-   dfu-util -l -d 0483:df11
-   ```
-
-3. Open **STM32CubeProgrammer**, change the connection interface from **ST-LINK** to **USB**, and connect to the detected DFU port.
-
-> [!NOTE]
-> The STM will not show up as a connectable device unless it is in bootmode. Select the port dropdown to select the USB port.
-
-4. Under **Erasing & Programming**, select the built `.elf`, enable **Verify programming**, and start programming. Confirm the log reports **Download verified successfully**.
-
-5. Disconnect from CubeProgrammer and press RESET (maybe a few times) to boot the application on the STM board.
-
-> [!TIP]
-> The DFU bootloader is **not** the USB serial monitor. The application must boot and enumerate its own CDC interface.
-
-### USB serial monitor
-
-Now use your favorite serial monitor tool set to 115200 baude and you should see the STM outputting to the serial monitor with your new firmware!
 ## Hardware
 The **ControlBoard2027 (C4L2)** uses an **STM32H723ZGT6 (Arm Cortex-M7)** and interfaces with a separate **RadioBoard2027** containing an **ESP32-C5-WROOM-1U-N8R8**. The radio is intended to provide 2.4/5 GHz Wi-Fi through ESP-Hosted over SPI; ESP-Hosted integration has not yet been verified.
 The board uses a **25 MHz HSE crystal**, with the CPU/SYSCLK running at 240 MHz, AHB/AXI at 120 MHz, APB1–4 at 60 MHz, and USB/SDMMC2/SPI1–3 kernel clocks at 48 MHz. SPI6 uses the 25 MHz HSE directly. Firmware uses STM32 HAL, C/C++, and FreeRTOS with the CMSIS-RTOS v2 interface.
