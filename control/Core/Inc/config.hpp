@@ -1,6 +1,4 @@
 #pragma once
 
-#define DEBUG 0
-
 #define MOTION_TASK_FREQUENCY_MS 1000 / 100 // 100Hz
 #define KICKER_TASK_FREQUENCY_MS 1000 / 20 // 20Hz

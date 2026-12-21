@@ -41,10 +41,17 @@ add_executable(${CMAKE_PROJECT_NAME})
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 add_subdirectory(Core/Lib/usb_print)
+add_subdirectory(Core/Lib/motors)
+
+add_subdirectory(
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common/protocols
+    ${CMAKE_CURRENT_BINARY_DIR}/protocols
+)
 
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
+
 )
 
 # Add sources to executable
@@ -73,6 +80,8 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
     # Add user defined libraries
     usb_print
+    motors
+    protocols
 )
 
 target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE

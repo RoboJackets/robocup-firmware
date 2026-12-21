@@ -22,7 +22,7 @@ target_compile_features(protocols INTERFACE
 target_sources(protocols INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/crc32.h
     ${CMAKE_CURRENT_SOURCE_DIR}/uart_power.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/i2c_kicker.h
-    ${CMAKE_CURRENT_SOURCE_DIR}/spi_motors.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/i2c_kicker.hpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/spi_motors.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/i2c_speaker.h
 )
