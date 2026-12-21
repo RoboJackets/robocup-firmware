@@ -19,14 +19,13 @@ Kicker and Chipper control board
 
 Four distributed wheel motor control boards
 
-## [Dribbler](/dribbler/README.md)
-
-Dribbler control board
-
-
 ## [Speaker](/expansions/speaker/README.md)
 
 Speaker and Eyes control board
+
+## [Common](/common)
+
+Shared constants, types, and protocols
 
 ## [Notes and Tutorials](/docs/)
 
