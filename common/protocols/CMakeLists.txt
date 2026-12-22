@@ -9,6 +9,10 @@ target_include_directories(protocols INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
+target_sources(protocols PRIVATE
+    ../types.hpp
+)
+
 # Headers are dual C/C++ compatible (<stdint.h>, <stddef.h>). CMake applies
 # c_std_* only to C consumers and cxx_std_* only to C++ consumers, so a
 # single INTERFACE target covers both languages.
