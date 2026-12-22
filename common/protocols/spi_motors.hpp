@@ -5,6 +5,8 @@
 #define MOTOR_COMMAND_MAGIC 0x7ABBCC7A
 #define MOTOR_STATUS_MAGIC 0x88
 
+#define VELOCITY_SCALE_FACTOR 1000.0f
+
 struct __attribute__((packed)) motor_status_t {
     int32_t velocity;
     int32_t velocity_setpoint;

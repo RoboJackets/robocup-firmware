@@ -39,9 +39,8 @@ public:
      */
     int send_command(int32_t setpoint);
 
-
-    // Reported motor velocity
-    int32_t velocity = 0;
+    // Reported motor status
+    motor_status_t status;
 private:
     SPI_HandleTypeDef* _spi;
     SemaphoreHandle_t& _lock;

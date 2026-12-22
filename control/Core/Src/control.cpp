@@ -17,9 +17,6 @@
 #include "types.hpp"
 #include "config.hpp"
 
-// Temp
-#define VELOCITY_SCALE_FACTOR 1000.0f
-
 SemaphoreHandle_t status_lock;
 SemaphoreHandle_t command_lock;
 
@@ -141,7 +138,7 @@ static void TaskMotion(void* pvParameters) {
         printf("[MOTION] Body Velocities: (%.3f, %.3f, %.3f)\n", body_velocities(0), body_velocities(1), body_velocities(2));
         printf("[MOTION] Wheel Velocities: (%d, %d, %d, %d)\n", wheel_velocities(0), wheel_velocities(1), wheel_velocities(2), wheel_velocities(3));
         printf("[MOTION] Dribbler Velocity: %d\n", dribbler_velocity);
-        printf("[MOTION] Read Velocities: (%ld, %ld, %ld, %ld, %ld)\n", motors[0].velocity, motors[1].velocity, motors[2].velocity, motors[3].velocity, motors[4].velocity);
+        printf("[MOTION] Read Velocities: (%ld, %ld, %ld, %ld, %ld)\n", motors[0].status.velocity, motors[1].status.velocity, motors[2].status.velocity, motors[3].status.velocity, motors[4].status.velocity);
         
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }

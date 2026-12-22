@@ -11,19 +11,19 @@ int MotorController::begin() {
 
 int MotorController::send_command(int32_t setpoint) {
     motor_command_t cmd = {setpoint, 0, 0, 0, MOTOR_COMMAND_MAGIC};
-    motor_status_t status;
+    motor_status_t new_status;
 
     if (xSemaphoreTake(_lock, portMAX_DELAY) == pdTRUE) {
         HAL_GPIO_WritePin(_port, _cs, GPIO_PIN_RESET);
 
-        if (HAL_SPI_TransmitReceive(_spi, (uint8_t*)&cmd, (uint8_t*)&status, sizeof(cmd), MOTOR_SPI_TIMOUT_MS) != HAL_OK || status.magic != MOTOR_STATUS_MAGIC) {
+        if (HAL_SPI_TransmitReceive(_spi, (uint8_t*)&cmd, (uint8_t*)&new_status, sizeof(cmd), MOTOR_SPI_TIMOUT_MS) != HAL_OK || status.magic != MOTOR_STATUS_MAGIC) {
             HAL_GPIO_WritePin(_port, _cs, GPIO_PIN_SET);
             xSemaphoreGive(_lock);
             return -1;
         }
         
         HAL_GPIO_WritePin(_port, _cs, GPIO_PIN_SET);
-        velocity = status.velocity;
+        status = new_status;
 
         xSemaphoreGive(_lock);
         return 0;
