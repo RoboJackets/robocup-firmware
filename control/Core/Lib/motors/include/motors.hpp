@@ -7,6 +7,9 @@
 #include "FreeRTOS.h"
 #include "semphr.h"
 
+// Timeout to use for SPI communications
+#define MOTOR_SPI_TIMOUT_MS 20
+
 class MotorController {
 public:
     /**
@@ -16,7 +19,7 @@ public:
      * @param spi_lock a corresponding lock to the given spi bus
      * @param cs_pin cs pin for the target motor
      */
-    MotorController(SPI_HandleTypeDef& motor_spi, SemaphoreHandle_t& spi_lock, uint16_t cs_pin, GPIO_TypeDef* cs_port);
+    MotorController(SPI_HandleTypeDef* motor_spi, SemaphoreHandle_t& spi_lock, uint16_t cs_pin, GPIO_TypeDef* cs_port);
 
     /**
      * Initializes communication with motor
@@ -36,11 +39,11 @@ public:
      */
     int send_command(int32_t setpoint);
 
-    
+
     // Reported motor velocity
     int32_t velocity = 0;
 private:
-    SPI_HandleTypeDef& _spi;
+    SPI_HandleTypeDef* _spi;
     SemaphoreHandle_t& _lock;
     uint16_t _cs;
     GPIO_TypeDef* _port;

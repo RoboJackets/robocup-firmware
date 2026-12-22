@@ -1,6 +1,6 @@
 #include "motors.hpp"
 
-MotorController::MotorController(SPI_HandleTypeDef& spi_bus, SemaphoreHandle_t& spi_lock, uint16_t cs_pin, GPIO_TypeDef* cs_port)
+MotorController::MotorController(SPI_HandleTypeDef* spi_bus, SemaphoreHandle_t& spi_lock, uint16_t cs_pin, GPIO_TypeDef* cs_port)
     : _spi(spi_bus), _lock(spi_lock), _cs(cs_pin), _port(cs_port) {}
 
 int MotorController::begin() {
@@ -16,7 +16,7 @@ int MotorController::send_command(int32_t setpoint) {
     if (xSemaphoreTake(_lock, portMAX_DELAY) == pdTRUE) {
         HAL_GPIO_WritePin(_port, _cs, GPIO_PIN_RESET);
 
-        if (HAL_SPI_TransmitReceive(&_spi, (uint8_t*)&cmd, (uint8_t*)&status, sizeof(cmd), 100) != HAL_OK || status.magic != MOTOR_STATUS_MAGIC) {
+        if (HAL_SPI_TransmitReceive(_spi, (uint8_t*)&cmd, (uint8_t*)&status, sizeof(cmd), MOTOR_SPI_TIMOUT_MS) != HAL_OK || status.magic != MOTOR_STATUS_MAGIC) {
             HAL_GPIO_WritePin(_port, _cs, GPIO_PIN_SET);
             xSemaphoreGive(_lock);
             return -1;

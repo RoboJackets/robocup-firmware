@@ -30,6 +30,7 @@ struct __attribute__((packed)) kicker_command_t {
     TriggerMode tm;
     uint8_t kick_str;
     bool charge_allowed;
+    uint8_t watchdog;
 };
 
 struct __attribute__((packed)) kicker_status_t {
@@ -53,6 +54,8 @@ struct __attribute__((packed)) kicker_status_t {
 #define KICKER_REG_KICK_STRENGTH 0x03
 // Charge Allowed R/W (0 = No Charge | 1 = Charge Allowed)
 #define KICKER_REG_CHARGE_ALLOWED 0x04
+// Heart beat reg for watchdog reset W
+#define KICKER_REG_WATCHDOG 0x05
 // Read a full kicker_status_t from this reg to get all info at once
 #define KICKER_REG_STATUS 0x06
 // Charge voltage (V / 2) R 

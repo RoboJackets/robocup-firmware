@@ -10,6 +10,7 @@
 
 #include "usb_print.h"
 #include "motors.hpp"
+#include "kicker.hpp"
 
 #include "types.hpp"
 #include "config.hpp"
@@ -21,12 +22,14 @@ SemaphoreHandle_t spi2_lock;
 SemaphoreHandle_t spi3_lock;
 
 static MotorController motors[5] = {
-    MotorController(hspi3, spi3_lock, MOTOR0_SPI_CS_Pin, MOTOR0_SPI_CS_GPIO_Port),
-    MotorController(hspi2, spi2_lock, MOTOR1_SPI_CS_Pin, MOTOR1_SPI_CS_GPIO_Port),
-    MotorController(hspi2, spi2_lock, MOTOR2_SPI_CS_Pin, MOTOR2_SPI_CS_GPIO_Port),
-    MotorController(hspi3, spi3_lock, MOTOR3_SPI_CS_Pin, MOTOR3_SPI_CS_GPIO_Port),
-    MotorController(hspi3, spi3_lock, DRIBBLER_SPI_CS_Pin, DRIBBLER_SPI_CS_GPIO_Port),
+    MotorController(&hspi3, spi3_lock, MOTOR0_SPI_CS_Pin, MOTOR0_SPI_CS_GPIO_Port),
+    MotorController(&hspi2, spi2_lock, MOTOR1_SPI_CS_Pin, MOTOR1_SPI_CS_GPIO_Port),
+    MotorController(&hspi2, spi2_lock, MOTOR2_SPI_CS_Pin, MOTOR2_SPI_CS_GPIO_Port),
+    MotorController(&hspi3, spi3_lock, MOTOR3_SPI_CS_Pin, MOTOR3_SPI_CS_GPIO_Port),
+    MotorController(&hspi3, spi3_lock, DRIBBLER_SPI_CS_Pin, DRIBBLER_SPI_CS_GPIO_Port),
 };
+
+static Kicker kicker(&hi2c1, KICKER_I2C_ADDRESS);
 
 // Demo count test
 static void TaskTEST(void* pvParameters) {
@@ -69,7 +72,18 @@ static void TaskKicker(void* pvParameters) {
     const TickType_t xFrequency = pdMS_TO_TICKS(KICKER_TASK_FREQUENCY_MS);
     TickType_t xLastWakeTime = xTaskGetTickCount();
 
+    while (kicker.begin() != 0) {
+        printf("[KICKER] Kicker failed to initialize\n");
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+    printf("[KICKER] Kicker successfully initialized\n");
+
     for (;;) {
+        kicker_command_t kcmd;
+        kicker_status_t kstatus;
+        // Dummy commands for real process
+        kicker.send_command(kcmd);
+        kicker.get_status(&kstatus);
 
 
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
