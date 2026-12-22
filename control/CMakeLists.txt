@@ -38,11 +38,17 @@ enable_language(C CXX ASM)
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME})
 
+# Eigen config
+set(EIGEN_BUILD_DOC OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 add_subdirectory(Core/Lib/usb_print)
 add_subdirectory(Core/Lib/motors)
 add_subdirectory(Core/Lib/kicker)
+add_subdirectory(Core/Lib/eigen)
+add_subdirectory(Core/Lib/motion)
 
 add_subdirectory(
     ${CMAKE_CURRENT_SOURCE_DIR}/../common
@@ -83,7 +89,11 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     motors
     common
     kicker
+    Eigen3::Eigen
+    motion
 )
+
+target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -u _printf_float)
 
 target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions -fno-rtti -fno-threadsafe-statics>

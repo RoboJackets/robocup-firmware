@@ -12,9 +12,13 @@
 #include "usb_print.h"
 #include "motors.hpp"
 #include "kicker.hpp"
+#include "motion.hpp"
 
 #include "types.hpp"
 #include "config.hpp"
+
+// Temp
+#define VELOCITY_SCALE_FACTOR 1000.0f
 
 SemaphoreHandle_t status_lock;
 SemaphoreHandle_t command_lock;
@@ -24,6 +28,8 @@ static robot_status_t status;
 
 SemaphoreHandle_t spi2_lock;
 SemaphoreHandle_t spi3_lock;
+
+static MotionControl motion_controller = MotionControl();
 
 static MotorController motors[5] = {
     MotorController(&hspi3, spi3_lock, MOTOR0_SPI_CS_Pin, MOTOR0_SPI_CS_GPIO_Port),
@@ -97,22 +103,46 @@ static void TaskMotion(void* pvParameters) {
     spi3_lock = xSemaphoreCreateMutex();
 
     while (1) {
-        int8_t ready = 0;
-        for (auto motor : motors) {
-            ready += motor.begin();
+        uint8_t motor_errors = 0;
+        for (size_t i = 0; i < 5; i++) {
+            if (motors[i].begin() != 0) motor_errors |= (1 << i);
         }
-        if (ready == 0) break;
-        printf("[MOTION] Motors failed to initialize: %d\n", ready);
+        if (motor_errors == 0) break;
+        printf("[MOTION] Motors failed to initialize: %0x\n", motor_errors);
         vTaskDelay(pdMS_TO_TICKS(500));
     }
     printf("[MOTION] Motors successfully initialized\n");
 
     for (;;) {
-        // Temp dummy commands
-        for (auto motor : motors) {
-            motor.send_command(0);
-        }
+        xSemaphoreTake(command_lock, portMAX_DELAY);
+        robot_command_t cmd = command;
+        xSemaphoreGive(command_lock);
 
+
+        Vector3f body_velocities {
+            cmd.body_x / VELOCITY_SCALE_FACTOR,
+            cmd.body_y / VELOCITY_SCALE_FACTOR,
+            cmd.body_w / VELOCITY_SCALE_FACTOR
+        };
+        Vector4i wheel_velocities = motion_controller.body_to_wheels(body_velocities);
+        int8_t dribbler_velocity = command.dribbler_speed;
+
+        uint8_t motor_errors = 0;
+        if (motors[0].send_command(wheel_velocities(0)) != 0) motor_errors |= (1 << 0);
+        if (motors[1].send_command(wheel_velocities(1)) != 0) motor_errors |= (1 << 1);
+        if (motors[2].send_command(wheel_velocities(2)) != 0) motor_errors |= (1 << 2);
+        if (motors[3].send_command(wheel_velocities(3)) != 0) motor_errors |= (1 << 3);
+        if (motors[5].send_command(dribbler_velocity) != 0) motor_errors |= (1 << 4);
+
+        xSemaphoreTake(status_lock, portMAX_DELAY);
+        status.motor_errors = motor_errors;
+        xSemaphoreGive(status_lock);
+
+        printf("[MOTION] Body Velocities: (%.3f, %.3f, %.3f)\n", body_velocities(0), body_velocities(1), body_velocities(2));
+        printf("[MOTION] Wheel Velocities: (%d, %d, %d, %d)\n", wheel_velocities(0), wheel_velocities(1), wheel_velocities(2), wheel_velocities(3));
+        printf("[MOTION] Dribbler Velocity: %d\n", dribbler_velocity);
+        printf("[MOTION] Read Velocities: (%ld, %ld, %ld, %ld, %ld)\n", motors[0].velocity, motors[1].velocity, motors[2].velocity, motors[3].velocity, motors[4].velocity);
+        
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
 }
@@ -145,18 +175,12 @@ extern "C" void control_init(void) {
     xTaskCreate(TaskUSB, "TaskUSB", 512, NULL, tskIDLE_PRIORITY + 0, NULL);
     /* End USB Intialization */
 
-    /* Motor Initialization */
-    xTaskCreate(TaskMotion, "TaskMotion", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
-    /* End Motor Initialization */
-
-    /* Kicker Initialization */
-    xTaskCreate(TaskKicker, "TaskKicker", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
-    /* End Kicker Initialization */
-
     /* Status Initialization */
     // Init access mutexes
     status_lock = xSemaphoreCreateMutex();
     command_lock = xSemaphoreCreateMutex();
+    memset(&command, 0, sizeof(command));
+    memset(&status, 0, sizeof(status));
     // Read DIP switch
     status.team = (HAL_GPIO_ReadPin(DIP5_GPIO_Port, DIP5_Pin) ? Team::Yellow : Team::Blue);
     status.id = (HAL_GPIO_ReadPin(DIP0_GPIO_Port, DIP0_Pin) << 0 |
@@ -166,6 +190,14 @@ extern "C" void control_init(void) {
                  HAL_GPIO_ReadPin(DIP4_GPIO_Port, DIP4_Pin) << 4);
     xTaskCreate(TaskStatus, "TaskStatus", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
     /* End Status Initialization */
+
+    /* Motion Initialization */
+    xTaskCreate(TaskMotion, "TaskMotion", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
+    /* End Motion Initialization */
+
+    /* Kicker Initialization */
+    xTaskCreate(TaskKicker, "TaskKicker", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
+    /* End Kicker Initialization */
 
     // Temp demo task
     xTaskCreate(TaskTEST, "TaskTEST", 512, NULL, tskIDLE_PRIORITY + 0, NULL);
