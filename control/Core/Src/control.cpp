@@ -1,6 +1,7 @@
 #include "control.hpp"
 #include "main.h"
 #include <stdio.h>
+#include <string.h>
 #include "spi.h"
 #include "gpio.h"
 
@@ -14,6 +15,9 @@
 
 #include "types.hpp"
 #include "config.hpp"
+
+SemaphoreHandle_t status_lock;
+SemaphoreHandle_t command_lock;
 
 static robot_command_t command;
 static robot_status_t status;
@@ -31,12 +35,12 @@ static MotorController motors[5] = {
 
 static Kicker kicker(&hi2c1, KICKER_I2C_ADDRESS);
 
-
 static struct btn_t {
     volatile bool pressed = false;
     uint32_t last_pressed = 0;
 } btn0, btn1, btn2;
 
+// Button ISR
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
     uint32_t t = HAL_GetTick();
     if (GPIO_Pin == USER_EXTI0_Pin && t - btn0.last_pressed > BUTTON_DEBOUNCE_MS) {
@@ -66,6 +70,8 @@ static void TaskStatus(void* pvParameters) {
     const TickType_t xFrequency = pdMS_TO_TICKS(STATUS_TASK_FREQUENCY_MS);
     TickType_t xLastWakeTime = xTaskGetTickCount();
 
+    printf("[STATUS] Team: %s | ID: %d\n", team_to_str(status.team), status.id);
+
     for (;;) {
         if (btn0.pressed) {
             btn0.pressed = false;
@@ -79,7 +85,6 @@ static void TaskStatus(void* pvParameters) {
             btn2.pressed = false;
             printf("[STATUS] Button 2 pressed\n");
         }
-        
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
 }
@@ -149,6 +154,16 @@ extern "C" void control_init(void) {
     /* End Kicker Initialization */
 
     /* Status Initialization */
+    // Init access mutexes
+    status_lock = xSemaphoreCreateMutex();
+    command_lock = xSemaphoreCreateMutex();
+    // Read DIP switch
+    status.team = (HAL_GPIO_ReadPin(DIP5_GPIO_Port, DIP5_Pin) ? Team::Yellow : Team::Blue);
+    status.id = (HAL_GPIO_ReadPin(DIP0_GPIO_Port, DIP0_Pin) << 0 |
+                 HAL_GPIO_ReadPin(DIP1_GPIO_Port, DIP1_Pin) << 1 |
+                 HAL_GPIO_ReadPin(DIP2_GPIO_Port, DIP2_Pin) << 2 |
+                 HAL_GPIO_ReadPin(DIP3_GPIO_Port, DIP3_Pin) << 3 |
+                 HAL_GPIO_ReadPin(DIP4_GPIO_Port, DIP4_Pin) << 4);
     xTaskCreate(TaskStatus, "TaskStatus", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
     /* End Status Initialization */
 

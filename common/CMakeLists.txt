@@ -20,3 +20,7 @@ target_sources(common INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/protocols/spi_motors.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/protocols/i2c_speaker.h
 )
+
+target_sources(common PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/types.cpp
+)

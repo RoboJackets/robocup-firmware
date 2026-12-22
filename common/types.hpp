@@ -9,6 +9,8 @@ enum class Team : uint8_t {
     Yellow = 1,
 };
 
+const char* team_to_str(Team team);
+
 enum class ShootMode : uint8_t {
     Kick = 0,
     Chip = 1,
