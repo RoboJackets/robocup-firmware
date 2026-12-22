@@ -10,7 +10,7 @@ int MotorController::begin() {
 }
 
 int MotorController::send_command(int32_t setpoint) {
-    motor_command_t cmd = {setpoint, 0, 0, MOTOR_COMMAND_MAGIC};
+    motor_command_t cmd = {setpoint, 0, 0, 0, MOTOR_COMMAND_MAGIC};
     motor_status_t status;
 
     if (xSemaphoreTake(_lock, portMAX_DELAY) == pdTRUE) {
