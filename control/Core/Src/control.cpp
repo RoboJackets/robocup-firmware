@@ -20,6 +20,8 @@
 SemaphoreHandle_t status_lock;
 SemaphoreHandle_t command_lock;
 
+// TBD by radio
+bool alive = true;
 static robot_command_t command;
 static robot_status_t status;
 
@@ -158,14 +160,24 @@ static void TaskKicker(void* pvParameters) {
         kicker_command_t kcmd;
         kicker_status_t kstatus;
 
-        // Dummy cmd
-        kcmd.kick_str = 11;
-        kcmd.sm = ShootMode::Chip;
-        kcmd.tm = TriggerMode::Disabled;
-        kcmd.charge_allowed = false;
+        xSemaphoreTake(command_lock, portMAX_DELAY);
+        robot_command_t cmd = command;
+        xSemaphoreGive(command_lock);
 
-        kicker.send_command(kcmd);
-        kicker.get_status(&kstatus);
+        kcmd.sm = cmd.sm;
+        kcmd.tm = cmd.tm;
+        kcmd.kick_str = cmd.kick_strength;
+        kcmd.charge_allowed = alive;
+
+        bool healthy = false;
+        if (kicker.send_command(kcmd) != 0) healthy = false;
+        if (kicker.get_status(&kstatus) != 0) healthy = false;
+
+        xSemaphoreTake(status_lock, portMAX_DELAY);
+        status.ball_sense = kstatus.ball_sensed;
+        status.kick_healthy = healthy;
+        status.kick_status = (cmd.tm != TriggerMode::Disabled);
+        xSemaphoreGive(status_lock);
 
         printf("[KICKER] Voltage: %d | Ball sensed?: %d | Error: %0x\n", kstatus.voltage, kstatus.ball_sensed, kstatus.error);
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
