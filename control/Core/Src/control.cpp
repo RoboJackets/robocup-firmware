@@ -31,12 +31,56 @@ static MotorController motors[5] = {
 
 static Kicker kicker(&hi2c1, KICKER_I2C_ADDRESS);
 
+
+static struct btn_t {
+    volatile bool pressed = false;
+    uint32_t last_pressed = 0;
+} btn0, btn1, btn2;
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
+    uint32_t t = HAL_GetTick();
+    if (GPIO_Pin == USER_EXTI0_Pin && t - btn0.last_pressed > BUTTON_DEBOUNCE_MS) {
+        btn0.pressed = true;
+        btn0.last_pressed = t;
+    }
+    if (GPIO_Pin == USER_EXTI1_Pin && t - btn1.last_pressed > BUTTON_DEBOUNCE_MS) {
+        btn1.pressed = true;
+        btn1.last_pressed = t;
+    }
+    if (GPIO_Pin == USER_EXTI2_Pin && t - btn2.last_pressed > BUTTON_DEBOUNCE_MS) {
+        btn2.pressed = true;
+        btn2.last_pressed = t;
+    }
+}
+
 // Demo count test
 static void TaskTEST(void* pvParameters) {
     uint32_t count = 0;
     for (;;) {
         printf("Count: %lu\n", count++);
         vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
+
+static void TaskStatus(void* pvParameters) {
+    const TickType_t xFrequency = pdMS_TO_TICKS(STATUS_TASK_FREQUENCY_MS);
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+
+    for (;;) {
+        if (btn0.pressed) {
+            btn0.pressed = false;
+            printf("[STATUS] Button 0 pressed\n");
+        }
+        if (btn1.pressed) {
+            btn1.pressed = false;
+            printf("[STATUS] Button 1 pressed\n");
+        }
+        if (btn2.pressed) {
+            btn2.pressed = false;
+            printf("[STATUS] Button 2 pressed\n");
+        }
+        
+        xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
 }
 
@@ -103,6 +147,10 @@ extern "C" void control_init(void) {
     /* Kicker Initialization */
     xTaskCreate(TaskKicker, "TaskKicker", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
     /* End Kicker Initialization */
+
+    /* Status Initialization */
+    xTaskCreate(TaskStatus, "TaskStatus", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
+    /* End Status Initialization */
 
     // Temp demo task
     xTaskCreate(TaskTEST, "TaskTEST", 512, NULL, tskIDLE_PRIORITY + 0, NULL);
