@@ -39,7 +39,7 @@ static MotorController motors[5] = {
     MotorController(&hspi3, spi3_lock, DRIBBLER_SPI_CS_Pin, DRIBBLER_SPI_CS_GPIO_Port),
 };
 
-static Kicker kicker(&hi2c1, KICKER_I2C_ADDRESS);
+static Kicker kicker(&hi2c1, KICKER_I2C_ADDRESS << 1);
 
 static struct btn_t {
     volatile bool pressed = false;
@@ -160,11 +160,17 @@ static void TaskKicker(void* pvParameters) {
     for (;;) {
         kicker_command_t kcmd;
         kicker_status_t kstatus;
-        // Dummy commands for real process
+
+        // Dummy cmd
+        kcmd.kick_str = 11;
+        kcmd.sm = ShootMode::Chip;
+        kcmd.tm = TriggerMode::Disabled;
+        kcmd.charge_allowed = false;
+
         kicker.send_command(kcmd);
         kicker.get_status(&kstatus);
 
-
+        printf("[KICKER] Voltage: %d | Ball sensed?: %d | Error: %0x\n", kstatus.voltage, kstatus.ball_sensed, kstatus.error);
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
 }
@@ -192,10 +198,13 @@ extern "C" void control_init(void) {
     /* End Status Initialization */
 
     /* Motion Initialization */
+    MX_SPI2_Init();
+    MX_SPI3_Init();
     xTaskCreate(TaskMotion, "TaskMotion", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
     /* End Motion Initialization */
 
     /* Kicker Initialization */
+    MX_I2C1_Init();
     xTaskCreate(TaskKicker, "TaskKicker", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
     /* End Kicker Initialization */
 

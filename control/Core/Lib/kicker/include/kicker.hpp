@@ -4,7 +4,7 @@
 #include "i2c.h"
 
 // Timeout to use for I2C communications
-#define KICKER_I2C_TIMEOUT_MS 20
+#define KICKER_I2C_TIMEOUT_MS 100
 
 class Kicker {
 public:

@@ -16,11 +16,15 @@ enum class ShootMode : uint8_t {
     Chip = 1,
 };
 
+const char* shootmode_to_str(ShootMode sm);
+
 enum class TriggerMode : uint8_t {
     Disabled = 0,
     Breakbeam = 1,
     Immediate = 2,
 };
+
+const char* triggermode_to_str(TriggerMode tm);
 
 // Dummy command packet based on previous robot design
 struct __attribute__((packed)) robot_command_t {
