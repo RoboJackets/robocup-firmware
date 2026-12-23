@@ -49,6 +49,7 @@ add_subdirectory(Core/Lib/motors)
 add_subdirectory(Core/Lib/kicker)
 add_subdirectory(Core/Lib/eigen)
 add_subdirectory(Core/Lib/motion)
+add_subdirectory(Core/Lib/imu)
 
 add_subdirectory(
     ${CMAKE_CURRENT_SOURCE_DIR}/../common
@@ -91,6 +92,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     kicker
     Eigen3::Eigen
     motion
+    imu
 )
 
 target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -u _printf_float)

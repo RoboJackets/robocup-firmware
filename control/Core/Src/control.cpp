@@ -13,6 +13,7 @@
 #include "motors.hpp"
 #include "kicker.hpp"
 #include "motion.hpp"
+#include "imu.hpp"
 
 #include "types.hpp"
 #include "config.hpp"
@@ -39,6 +40,8 @@ static MotorController motors[5] = {
 };
 
 static Kicker kicker(&hi2c1, KICKER_I2C_ADDRESS << 1);
+
+static IMU imu(&hi2c4, IMU_DEFAULT_ADDRESS << 1);
 
 static struct btn_t {
     volatile bool pressed = false;
@@ -77,6 +80,18 @@ static void TaskStatus(void* pvParameters) {
 
     printf("[STATUS] Team: %s | ID: %d\n", team_to_str(status.team), status.id);
 
+    while (imu.begin(IMUGFS::FS1, IMUGOPMode::HP, IMUGODR::ODR3, IMUAFS::FS1, IMUAOPMode::HP, IMUAODR::ODR4) != 0) {
+        printf("[STATUS] IMU failed to initialize\n");
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+    // IMU power-on time
+    vTaskDelay(pdMS_TO_TICKS(50));
+    printf("[STATUS] IMU successfully initialized\n");
+
+    static imu_gyro_t g;
+    static imu_acc_t a;
+    static float t;
+
     for (;;) {
         if (btn0.pressed) {
             btn0.pressed = false;
@@ -90,6 +105,25 @@ static void TaskStatus(void* pvParameters) {
             btn2.pressed = false;
             printf("[STATUS] Button 2 pressed\n");
         }
+
+        if (imu.get_gyro(&g) != 0) {
+            printf("[STATUS] IMU error\n");
+        } else {
+            printf("[STATUS] GX: %.2f GY: %.2f GZ: %.2f (rad/s)\n", g.x, g.y, g.z);
+        }
+
+        if (imu.get_acc(&a) != 0) {
+            printf("[STATUS] IMU error\n");
+        } else {
+            printf("[STATUS] AX: %.2f AY: %.2f AZ: %.2f (m/s^2)\n", a.x, a.y, a.z);
+        }
+
+        if (imu.get_temp(&t) != 0) {
+            printf("[STATUS] IMU error\n");
+        } else {
+            printf("[STATUS] Temp: %.2f (C)\n", t);
+        }
+        
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
 }
@@ -203,6 +237,8 @@ extern "C" void control_init(void) {
                  HAL_GPIO_ReadPin(DIP2_GPIO_Port, DIP2_Pin) << 2 |
                  HAL_GPIO_ReadPin(DIP3_GPIO_Port, DIP3_Pin) << 3 |
                  HAL_GPIO_ReadPin(DIP4_GPIO_Port, DIP4_Pin) << 4);
+    
+    MX_I2C4_Init();
     xTaskCreate(TaskStatus, "TaskStatus", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
     /* End Status Initialization */
 
