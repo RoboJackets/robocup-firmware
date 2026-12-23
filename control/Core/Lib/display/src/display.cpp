@@ -37,11 +37,18 @@ static uint8_t gpio_and_delay_cb(u8x8_t *u8x8, uint8_t msg, uint8_t arg_int, voi
 
 void Display::begin(void) {
     MX_I2C3_Init();
+    _sl = xSemaphoreCreateMutex();
+
+    memset((uint8_t*)&_rs, 0, sizeof(_rs));
+    memset((uint8_t*)&_ks, 0, sizeof(_ks));
+    memset((uint8_t*)&_ms, 0, sizeof(_ms));
 
     u8g2_Setup_sh1106_i2c_128x64_noname_f(&_u8g2, U8G2_R0, byte_cb, gpio_and_delay_cb);
     u8g2_InitDisplay(&_u8g2);
     u8g2_SetPowerSave(&_u8g2, 0);
-    set_defaults();
+    Display::set_defaults();
+
+    _rdy = true;
 }
 
 void Display::set_defaults(void) {
@@ -74,10 +81,46 @@ void Display::clear_buffer(void) {
 }
 
 void Display::test(void) {
-    set_defaults();
+    Display::set_defaults();
     u8g2_ClearBuffer(&_u8g2);
     u8g2_DrawStr(&_u8g2, 0, 10, "Hello World!");
     uint32_t t = HAL_GetTick();
-    send_buffer();
+    Display::send_buffer();
     printf("[DISPLAY] Send Time: %lu\n", HAL_GetTick() - t);
 }
+
+void Display::update_info(robot_status_t robot_status) {
+    _rs = robot_status;
+}
+
+void Display::update_info(kicker_status_t kicker_status) {
+    _ks = kicker_status;
+}
+
+void Display::update_info(motor_status_t motor_status, uint8_t motor_num) {
+    _ms[motor_num % 5] = motor_status;
+}
+
+void Display::draw_battery(uint8_t x, uint8_t y, uint8_t percent) {
+    Display::set_defaults();
+    if (percent > 100) {
+        u8g2_DrawStr(&_u8g2, x, y + 6, "ERROR");
+        return;
+    }
+    uint8_t level = 8 * percent / 100;
+    u8g2_DrawXBMP(&_u8g2, x, y, 12, 6, battery_icon[level]);
+    char buf[32];
+    snprintf(buf, sizeof(buf), "%d%%", percent);
+    u8g2_DrawStr(&_u8g2, x + 13, y + 6, buf);
+}
+
+void Display::draw_header(void) {
+    Display::set_defaults();
+    Display::draw_battery(0, 4, _rs.battery_percent);
+    
+    char buf[32];
+    snprintf(buf, sizeof(buf), "Team: %s ID: %d", (_rs.team == Team::Blue ? "B" : "Y"), _rs.id);
+    u8g2_DrawStr(&_u8g2, 48, 10, buf);
+    u8g2_DrawLine(&_u8g2, 0, DISPLAY_HEADER_Y, DISPLAY_WIDTH, DISPLAY_HEADER_Y);
+}
+

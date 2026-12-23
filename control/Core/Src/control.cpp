@@ -134,18 +134,20 @@ static void TaskStatus(void* pvParameters) {
 }
 
 static void TaskDisplay(void* pvParameters) {
+    const TickType_t xFrequency = pdMS_TO_TICKS(DISPLAY_TASK_FREQUENCY_MS);
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+
     display.begin();
     leds.begin();
     
-    // static uint32_t colors[7] = {LEDS_RED, LEDS_GREEN, LEDS_BLUE, LEDS_PURPLE, LEDS_YELLOW, LEDS_WHITE, LEDS_BLACK};
-    uint8_t idx = 0;
-    bool t = false;
+    display.test();
+    leds.write(status.team, status.id);
     for (;;) {
-        display.test();
-        leds.write((t ? Team::Blue : Team::Yellow), idx);
-        idx = (idx + 1) % 16;
-        t = !t;
-        vTaskDelay(pdMS_TO_TICKS(1000));
+        display.update_info(status);
+        display.clear_buffer();
+        display.draw_header();
+        display.send_buffer();
+        xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
 }
 
@@ -162,6 +164,10 @@ static void TaskMotion(void* pvParameters) {
             if (motors[i].begin() != 0) motor_errors |= (1 << i);
         }
         if (motor_errors == 0) break;
+        // Report errors
+        xSemaphoreTake(status_lock, portMAX_DELAY);
+        status.motor_errors = motor_errors;
+        xSemaphoreGive(status_lock);
         printf("[MOTION] Motors failed to initialize: %0x\n", motor_errors);
         vTaskDelay(pdMS_TO_TICKS(500));
     }

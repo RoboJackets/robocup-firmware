@@ -46,6 +46,6 @@ struct __attribute__((packed)) robot_status_t {
     bool ball_sense = false;
     bool kick_status = false;
     bool kick_healthy = false;
-    uint8_t batter_percent = 0;
+    uint8_t battery_percent = 0;
     uint8_t motor_errors = 0;
 };

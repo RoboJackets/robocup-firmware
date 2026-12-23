@@ -7,6 +7,12 @@
 #include "u8g2.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include "semphr.h"
+
+#include "graphics.hpp"
+#include "types.hpp"
+#include "i2c_kicker.hpp"
+#include "spi_motors.hpp"
 
 // Offset present in SH1106 display buffers (set to 0 for SSD1306 displays)
 #define SH1106_COL_OFFSET 2
@@ -51,6 +57,21 @@ void clear_buffer(void);
  */
 void test(void);
 
+void update_info(robot_status_t robot_status);
+
+void update_info(kicker_status_t kicker_status);
+
+void update_info(motor_status_t motor_status, uint8_t motor_num);
+
+void draw_battery(uint8_t x, uint8_t y, uint8_t percent);
+
+void draw_header(void);
+
 private:
     u8g2_t _u8g2;
+    SemaphoreHandle_t _sl;
+    bool _rdy = false;
+    robot_status_t _rs;
+    kicker_status_t _ks;
+    motor_status_t _ms[5];
 };
