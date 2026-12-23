@@ -1,0 +1,83 @@
+#include "display.hpp"
+
+// U8G2 byte_cb overwrite for stm32
+static uint8_t byte_cb(u8x8_t *u8x8, uint8_t msg, uint8_t arg_int, void *arg_ptr) {
+    static uint8_t buf[32];
+    static uint8_t len;
+
+    switch (msg) {
+    case U8X8_MSG_BYTE_INIT:
+    case U8X8_MSG_BYTE_SET_DC:
+        break;
+    case U8X8_MSG_BYTE_START_TRANSFER:
+        len = 0;
+        break;
+    case U8X8_MSG_BYTE_SEND:
+        if (len + arg_int > sizeof(buf)) return 0;
+        memcpy(&buf[len], arg_ptr, arg_int);
+        len += arg_int;
+        break;
+    case U8X8_MSG_BYTE_END_TRANSFER:
+        return HAL_I2C_Master_Transmit(&hi2c3, u8x8_GetI2CAddress(u8x8), buf, len, 100) == HAL_OK;
+    default:
+        return 0;
+    }
+    return 1;
+}
+// U8G2 gpio_and_delay_cb overwrite for stm32
+static uint8_t gpio_and_delay_cb(u8x8_t *u8x8, uint8_t msg, uint8_t arg_int, void *arg_ptr) {
+    (void)u8x8;
+    (void)arg_ptr;
+    // Only DELAY_MILLI is needed for our use cases
+    if (msg == U8X8_MSG_DELAY_MILLI) {
+        vTaskDelay(pdMS_TO_TICKS(arg_int) + 1);
+    }
+    return 1;
+}
+
+void Display::begin(void) {
+    MX_I2C3_Init();
+
+    u8g2_Setup_sh1106_i2c_128x64_noname_f(&_u8g2, U8G2_R0, byte_cb, gpio_and_delay_cb);
+    u8g2_InitDisplay(&_u8g2);
+    u8g2_SetPowerSave(&_u8g2, 0);
+    set_defaults();
+}
+
+void Display::set_defaults(void) {
+    u8g2_SetFont(&_u8g2, u8g2_font_6x10_tr);
+    u8g2_SetDrawColor(&_u8g2, 1);
+    u8g2_SetFontMode(&_u8g2, 1);
+}
+
+int Display::send_buffer(void) {
+    static uint8_t tx[7 + 128];
+
+    const uint8_t *buf = u8g2_GetBufferPtr(&_u8g2);
+    uint16_t addr = u8x8_GetI2CAddress(&(_u8g2.u8x8));
+    uint8_t pages = u8g2_GetBufferTileHeight(&_u8g2);
+
+    for (uint8_t page = 0; page < pages; page++) {
+        tx[0] = 0x80; tx[1] = 0xB0 | page;
+        tx[2] = 0x80; tx[3] = SH1106_COL_OFFSET & 0x0F;
+        tx[4] = 0x80; tx[5] = 0x10 | (SH1106_COL_OFFSET >> 4);
+        tx[6] = 0x40;
+        memcpy(&tx[7], &buf[page * 128], 128);
+
+        if (HAL_I2C_Master_Transmit(&hi2c3, addr, tx, sizeof(tx), 20) != HAL_OK) return -1;
+    }
+    return 0;
+}
+
+void Display::clear_buffer(void) {
+    u8g2_ClearBuffer(&_u8g2);
+}
+
+void Display::test(void) {
+    set_defaults();
+    u8g2_ClearBuffer(&_u8g2);
+    u8g2_DrawStr(&_u8g2, 0, 10, "Hello World!");
+    uint32_t t = HAL_GetTick();
+    send_buffer();
+    printf("[DISPLAY] Send Time: %lu\n", HAL_GetTick() - t);
+}

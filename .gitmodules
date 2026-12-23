@@ -1,3 +1,6 @@
 [submodule "control/Core/Lib/eigen"]
 	path = control/Core/Lib/eigen
 	url = https://gitlab.com/libeigen/eigen.git
+[submodule "control/Core/Lib/u8g2"]
+	path = control/Core/Lib/u8g2
+	url = https://github.com/olikraus/u8g2.git

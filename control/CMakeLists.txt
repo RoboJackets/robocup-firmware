@@ -50,6 +50,9 @@ add_subdirectory(Core/Lib/kicker)
 add_subdirectory(Core/Lib/eigen)
 add_subdirectory(Core/Lib/motion)
 add_subdirectory(Core/Lib/imu)
+add_subdirectory(Core/Lib/u8g2)
+add_subdirectory(Core/Lib/display)
+add_subdirectory(Core/Lib/leds)
 
 add_subdirectory(
     ${CMAKE_CURRENT_SOURCE_DIR}/../common
@@ -93,6 +96,9 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     Eigen3::Eigen
     motion
     imu
+    u8g2
+    display
+    leds
 )
 
 target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -u _printf_float)

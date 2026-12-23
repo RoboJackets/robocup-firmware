@@ -14,6 +14,8 @@
 #include "kicker.hpp"
 #include "motion.hpp"
 #include "imu.hpp"
+#include "display.hpp"
+#include "leds.hpp"
 
 #include "types.hpp"
 #include "config.hpp"
@@ -47,6 +49,9 @@ static struct btn_t {
     volatile bool pressed = false;
     uint32_t last_pressed = 0;
 } btn0, btn1, btn2;
+
+static Display display;
+static LEDs leds(&hspi6);
 
 // Button ISR
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
@@ -125,6 +130,22 @@ static void TaskStatus(void* pvParameters) {
         }
         
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
+    }
+}
+
+static void TaskDisplay(void* pvParameters) {
+    display.begin();
+    leds.begin();
+    
+    // static uint32_t colors[7] = {LEDS_RED, LEDS_GREEN, LEDS_BLUE, LEDS_PURPLE, LEDS_YELLOW, LEDS_WHITE, LEDS_BLACK};
+    uint8_t idx = 0;
+    bool t = false;
+    for (;;) {
+        display.test();
+        leds.write((t ? Team::Blue : Team::Yellow), idx);
+        idx = (idx + 1) % 16;
+        t = !t;
+        vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }
 
@@ -252,6 +273,10 @@ extern "C" void control_init(void) {
     MX_I2C1_Init();
     xTaskCreate(TaskKicker, "TaskKicker", 512, NULL, tskIDLE_PRIORITY + 2, NULL);
     /* End Kicker Initialization */
+
+    /* Display Initialization */
+    xTaskCreate(TaskDisplay, "TaskDisplay", 512, NULL, tskIDLE_PRIORITY + 1, NULL);
+    /* End Display Initialization */
 
     // Temp demo task
     xTaskCreate(TaskTEST, "TaskTEST", 512, NULL, tskIDLE_PRIORITY + 0, NULL);
