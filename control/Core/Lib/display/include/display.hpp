@@ -69,26 +69,72 @@ void clear_buffer(void);
  */
 void test(void);
 
+/**
+ * Updates stored robot status
+ * 
+ * @param robot_status new robot status
+ */
 void update_info(robot_status_t robot_status);
 
+/**
+ * Updates stored kicker status
+ * 
+ * @param kicker_status new kicker status
+ */
 void update_info(kicker_status_t kicker_status);
 
+/**
+ * Updates stored motor status for a select motor
+ * 
+ * @param motor_status new motor status
+ * @param motor which motor to update
+ */
 void update_info(motor_status_t motor_status, uint8_t motor);
 
+/**
+ * Draws a battery graphic
+ * 
+ * @param x left most pixel
+ * @param y top most pixel
+ * @param percent battery percent (0 - 100)
+ */
 void draw_battery(uint8_t x, uint8_t y, uint8_t percent);
 
+/**
+ * Draws header info
+ */
 void draw_header(void);
 
+/**
+ * Draws RobotStatus window
+ */
 void draw_rs(void);
 
+/**
+ * Draws KickerStatus window
+ */
 void draw_ks(void);
 
+/**
+ * Draws Motor window for selected motor
+ * 
+ * @param motor motor to display
+ */
 void draw_ms(uint8_t motor);
 
+/**
+ * Draws currently selected window
+ */
 void draw_window(void);
 
+/**
+ * Increments window index
+ */
 void next_window(void);
 
+/**
+ * Decrements window index
+ */
 void prev_window(void);
 
 private:

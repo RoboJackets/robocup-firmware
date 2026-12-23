@@ -58,7 +58,7 @@ struct __attribute__((packed)) kicker_status_t {
 #define KICKER_REG_WATCHDOG 0x05
 // Read a full kicker_status_t from this reg to get all info at once
 #define KICKER_REG_STATUS 0x06
-// Charge voltage (V / 2) R 
+// Charge voltage R 
 #define KICKER_REG_VOLTAGE 0x06
 // Ball sensed (1 = breakbeam broken) R
 #define KICKER_BALL_SENSED 0x07

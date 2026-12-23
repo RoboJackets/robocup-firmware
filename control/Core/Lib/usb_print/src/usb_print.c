@@ -40,7 +40,7 @@ int _write(int file, char *ptr, int len)
     if (xSemaphoreTake(xPrintMutex, pdMS_TO_TICKS(50)) == pdTRUE)
     {
         // Send bytes to stream buffer (wait up to 10ms if buffer is full, otherwise drop to avoid hanging)
-        xStreamBufferSend(xPrintStream, ptr, (size_t)len, pdMS_TO_TICKS(10));
+        xStreamBufferSend(xPrintStream, ptr, (size_t)len, pdMS_TO_TICKS(0));
         xSemaphoreGive(xPrintMutex);
     }
 

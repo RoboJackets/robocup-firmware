@@ -98,21 +98,6 @@ static void TaskStatus(void* pvParameters) {
     static float t;
 
     for (;;) {
-        if (btn0.pressed) {
-            btn0.pressed = false;
-            display.prev_window();
-            printf("[STATUS] Button 0 pressed\n");
-        }
-        if (btn1.pressed) {
-            btn1.pressed = false;
-            printf("[STATUS] Button 1 pressed\n");
-        }
-        if (btn2.pressed) {
-            btn2.pressed = false;
-            display.next_window();
-            printf("[STATUS] Button 2 pressed\n");
-        }
-
         if (imu.get_gyro(&g) != 0) {
             printf("[STATUS] IMU error\n");
         } else {
@@ -145,6 +130,21 @@ static void TaskDisplay(void* pvParameters) {
     display.test();
     leds.write(status.team, status.id);
     for (;;) {
+        if (btn0.pressed) {
+            btn0.pressed = false;
+            display.prev_window();
+            printf("[DISPLAY] Button 0 pressed\n");
+        }
+        if (btn1.pressed) {
+            btn1.pressed = false;
+            printf("[DISPLAY] Button 1 pressed\n");
+        }
+        if (btn2.pressed) {
+            btn2.pressed = false;
+            display.next_window();
+            printf("[DISPLAY] Button 2 pressed\n");
+        }
+
         xSemaphoreTake(status_lock, portMAX_DELAY);
         display.update_info(status);
         xSemaphoreGive(status_lock);
@@ -191,14 +191,14 @@ static void TaskMotion(void* pvParameters) {
             cmd.body_w / VELOCITY_SCALE_FACTOR
         };
         Vector4i wheel_velocities = motion_controller.body_to_wheels(body_velocities);
-        int8_t dribbler_velocity = command.dribbler_speed;
+        int8_t dribbler_velocity = cmd.dribbler_speed;
 
         uint8_t motor_errors = 0;
         if (motors[0].send_command(wheel_velocities(0)) != 0) motor_errors |= (1 << 0);
         if (motors[1].send_command(wheel_velocities(1)) != 0) motor_errors |= (1 << 1);
         if (motors[2].send_command(wheel_velocities(2)) != 0) motor_errors |= (1 << 2);
         if (motors[3].send_command(wheel_velocities(3)) != 0) motor_errors |= (1 << 3);
-        if (motors[5].send_command(dribbler_velocity) != 0) motor_errors |= (1 << 4);
+        if (motors[4].send_command(dribbler_velocity) != 0) motor_errors |= (1 << 4);
 
         xSemaphoreTake(status_lock, portMAX_DELAY);
         status.motor_errors = motor_errors;

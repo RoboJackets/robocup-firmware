@@ -124,7 +124,7 @@ void Display::draw_header(void) {
     
     char buf[32];
     snprintf(buf, sizeof(buf), "Team: %s ID: %d", (_rs.team == Team::Blue ? "B" : "Y"), _rs.id);
-    u8g2_DrawStr(&_u8g2, 48, 10, buf);
+    u8g2_DrawStr(&_u8g2, 40, 10, buf);
     u8g2_DrawLine(&_u8g2, 0, DISPLAY_HEADER_Y - 1, DISPLAY_WIDTH, DISPLAY_HEADER_Y - 1);
 }
 
@@ -170,7 +170,7 @@ void Display::draw_rs(void) {
     // TEMP radio overwrite till radio driver written
     snprintf(buf, sizeof(buf), "Radio: %s SR: %d%%", "DEAD", 56);
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 8, buf);
-    snprintf(buf, sizeof(buf), "Kicerk: %s V: %dv", (_rs.kick_healthy ? "GOOD" : "DEAD"), _ks.voltage);
+    snprintf(buf, sizeof(buf), "Kicker: %s V: %dv", (_rs.kick_healthy ? "GOOD" : "DEAD"), _ks.voltage);
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 16, buf);
     snprintf(buf, sizeof(buf), "Kicking: %s", (_rs.kick_status ? "RDY" : "NOT"));
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 24, buf);
