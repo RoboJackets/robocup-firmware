@@ -100,6 +100,7 @@ static void TaskStatus(void* pvParameters) {
     for (;;) {
         if (btn0.pressed) {
             btn0.pressed = false;
+            display.prev_window();
             printf("[STATUS] Button 0 pressed\n");
         }
         if (btn1.pressed) {
@@ -108,6 +109,7 @@ static void TaskStatus(void* pvParameters) {
         }
         if (btn2.pressed) {
             btn2.pressed = false;
+            display.next_window();
             printf("[STATUS] Button 2 pressed\n");
         }
 
@@ -143,9 +145,13 @@ static void TaskDisplay(void* pvParameters) {
     display.test();
     leds.write(status.team, status.id);
     for (;;) {
+        xSemaphoreTake(status_lock, portMAX_DELAY);
         display.update_info(status);
+        xSemaphoreGive(status_lock);
+
         display.clear_buffer();
         display.draw_header();
+        display.draw_window();
         display.send_buffer();
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
@@ -217,9 +223,12 @@ static void TaskKicker(void* pvParameters) {
     }
     printf("[KICKER] Kicker successfully initialized\n");
 
+    static kicker_command_t kcmd;
+    static kicker_status_t kstatus;
+
     for (;;) {
-        kicker_command_t kcmd;
-        kicker_status_t kstatus;
+        memset((uint8_t*)&kcmd, 0, sizeof(kcmd));
+        memset((uint8_t*)&kstatus, 0, sizeof(kstatus));
 
         xSemaphoreTake(command_lock, portMAX_DELAY);
         robot_command_t cmd = command;
@@ -230,15 +239,18 @@ static void TaskKicker(void* pvParameters) {
         kcmd.kick_str = cmd.kick_strength;
         kcmd.charge_allowed = alive;
 
-        bool healthy = false;
+        bool healthy = true;
         if (kicker.send_command(kcmd) != 0) healthy = false;
         if (kicker.get_status(&kstatus) != 0) healthy = false;
+        if (kstatus.error != KickerError::None) healthy = false;
 
         xSemaphoreTake(status_lock, portMAX_DELAY);
         status.ball_sense = kstatus.ball_sensed;
         status.kick_healthy = healthy;
         status.kick_status = (cmd.tm != TriggerMode::Disabled);
         xSemaphoreGive(status_lock);
+
+        display.update_info(kstatus);
 
         printf("[KICKER] Voltage: %d | Ball sensed?: %d | Error: %0x\n", kstatus.voltage, kstatus.ball_sensed, (uint8_t)kstatus.error);
         xTaskDelayUntil(&xLastWakeTime, xFrequency);

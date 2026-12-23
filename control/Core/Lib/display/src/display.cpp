@@ -35,6 +35,10 @@ static uint8_t gpio_and_delay_cb(u8x8_t *u8x8, uint8_t msg, uint8_t arg_int, voi
     return 1;
 }
 
+static inline int8_t circular_mod(int8_t n, int8_t i, int8_t max) {
+    return ((n + i) % max + max) % max;
+}
+
 void Display::begin(void) {
     MX_I2C3_Init();
     _sl = xSemaphoreCreateMutex();
@@ -97,8 +101,8 @@ void Display::update_info(kicker_status_t kicker_status) {
     _ks = kicker_status;
 }
 
-void Display::update_info(motor_status_t motor_status, uint8_t motor_num) {
-    _ms[motor_num % 5] = motor_status;
+void Display::update_info(motor_status_t motor_status, uint8_t motor) {
+    _ms[motor % 5] = motor_status;
 }
 
 void Display::draw_battery(uint8_t x, uint8_t y, uint8_t percent) {
@@ -121,6 +125,85 @@ void Display::draw_header(void) {
     char buf[32];
     snprintf(buf, sizeof(buf), "Team: %s ID: %d", (_rs.team == Team::Blue ? "B" : "Y"), _rs.id);
     u8g2_DrawStr(&_u8g2, 48, 10, buf);
-    u8g2_DrawLine(&_u8g2, 0, DISPLAY_HEADER_Y, DISPLAY_WIDTH, DISPLAY_HEADER_Y);
+    u8g2_DrawLine(&_u8g2, 0, DISPLAY_HEADER_Y - 1, DISPLAY_WIDTH, DISPLAY_HEADER_Y - 1);
 }
 
+void Display::draw_window(void) {
+    switch (_window) {
+        case Window::RobotStatus:
+            draw_rs();
+            break;
+        case Window::KickerStatus:
+            draw_ks();
+            break;
+        case Window::Motor0:
+            draw_ms(0);
+            break;
+        case Window::Motor1:
+            draw_ms(1);
+            break;
+        case Window::Motor2:
+            draw_ms(2);
+            break;
+        case Window::Motor3:
+            draw_ms(3);
+            break;
+        case Window::Dribbler:
+            draw_ms(4);
+            break;
+        default:
+            draw_rs();
+    }
+}
+
+void Display::next_window(void) {
+    _window = static_cast<Window>(circular_mod((int8_t)_window, 1, DISPLAY_WINDOWS));
+}
+
+void Display::prev_window(void) {
+    _window = static_cast<Window>(circular_mod((int8_t)_window, -1, DISPLAY_WINDOWS));
+}
+
+void Display::draw_rs(void) {
+    Display::set_defaults();
+    char buf[32];
+    // TEMP radio overwrite till radio driver written
+    snprintf(buf, sizeof(buf), "Radio: %s SR: %d%%", "DEAD", 56);
+    u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 8, buf);
+    snprintf(buf, sizeof(buf), "Kicerk: %s V: %dv", (_rs.kick_healthy ? "GOOD" : "DEAD"), _ks.voltage);
+    u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 16, buf);
+    snprintf(buf, sizeof(buf), "Kicking: %s", (_rs.kick_status ? "RDY" : "NOT"));
+    u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 24, buf);
+    uint32_t now = HAL_GetTick();
+    snprintf(buf, sizeof(buf), "Uptime: %ldh %ldm %lds", now / 3600000, (now % 3600000) / 60000, (now % 60000) / 1000);
+    u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 32, buf);
+}
+
+void Display::draw_ks(void) {
+    Display::set_defaults();
+    char buf[32];
+
+    snprintf(buf, sizeof(buf), "Error: %0x", (uint8_t)_ks.error);
+    u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 10, buf);
+    snprintf(buf, sizeof(buf), "Ball: %s", (_ks.ball_sensed ? "TRIG" : "NONE"));
+    u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 22, buf);
+    snprintf(buf, sizeof(buf), "Voltage: %dv", _ks.voltage);
+    u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 34, buf);
+
+    u8g2_DrawStr(&_u8g2, 74, DISPLAY_HEADER_Y + 8, "200v");
+    u8g2_DrawStr(&_u8g2, 86, DISPLAY_HEADER_Y + 48, "0v");
+    u8g2_DrawBox(&_u8g2, 99, DISPLAY_HEADER_Y + 4, 21, 45);
+    u8g2_SetDrawColor(&_u8g2, 0);
+    uint8_t empty = (200 - _ks.voltage) * 44 / 200;
+    u8g2_DrawBox(&_u8g2, 100, DISPLAY_HEADER_Y + 5, 19, empty);
+}
+
+void Display::draw_ms(uint8_t motor) {
+    Display::set_defaults();
+    char buf[32];
+
+    snprintf(buf, sizeof(buf), "Motor: %d", motor);
+    u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 10, buf);
+    snprintf(buf, sizeof(buf), "Error: %s", ((_rs.motor_errors >> motor) & 0b1) ? "Y" : "N");
+    u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 22, buf);
+}
