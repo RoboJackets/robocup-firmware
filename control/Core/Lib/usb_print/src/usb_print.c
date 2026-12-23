@@ -39,7 +39,7 @@ int _write(int file, char *ptr, int len)
     // Lock mutex so two tasks don't interleave characters in the middle of a line
     if (xSemaphoreTake(xPrintMutex, pdMS_TO_TICKS(50)) == pdTRUE)
     {
-        // Send bytes to stream buffer (wait up to 10ms if buffer is full, otherwise drop to avoid hanging)
+        // Send bytes to stream buffer (do not wait to send if full to avoid stalling calling task)
         xStreamBufferSend(xPrintStream, ptr, (size_t)len, pdMS_TO_TICKS(0));
         xSemaphoreGive(xPrintMutex);
     }

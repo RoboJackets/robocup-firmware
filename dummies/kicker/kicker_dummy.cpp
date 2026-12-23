@@ -70,7 +70,7 @@ int main()
     gpio_pull_up(PIN_CTRL_SCL);
 
     context.mem[KICKER_REG_WHO_AM_I] = KICKER_WHO_AM_I;
-    kicker_status_t status = {100, false, KickerError::None};
+    kicker_status_t status = {(uint8_t)100, BallSense::Triggered, KickerError::None};
     memcpy(context.mem + KICKER_REG_STATUS, &status, sizeof(status));
 
     i2c_init(CTRL_I2C, CTRL_I2C_FREQ);
@@ -87,7 +87,7 @@ int main()
             context.mem[KICKER_REG_WATCHDOG] = 0;
             watchdog_time = t;
 
-            printf("SM: %s | TM: %s | Kick Str: %d | Charge Allowed?: %d\n", shootmode_to_str(cmd.sm), triggermode_to_str(cmd.tm), cmd.kick_str, cmd.charge_allowed);
+            printf("SM: %s | TM: %s | Kick Str: %d | Charge Allowed?: %d\n", shootmode_to_str(cmd.sm), triggermode_to_str(cmd.tm), cmd.kick_str, (uint8_t)cmd.charge);
         }
 
         if (t - watchdog_time > WATCHDOG_TIMEOUT_MS) {

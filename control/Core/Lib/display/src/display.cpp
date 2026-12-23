@@ -42,6 +42,8 @@ static inline int8_t circular_mod(int8_t n, int8_t i, int8_t max) {
 void Display::begin(void) {
     MX_I2C3_Init();
 
+    _lock = xSemaphoreCreateMutex();
+
     memset((uint8_t*)&_rs, 0, sizeof(_rs));
     memset((uint8_t*)&_ks, 0, sizeof(_ks));
     memset((uint8_t*)&_ms, 0, sizeof(_ms));
@@ -50,6 +52,8 @@ void Display::begin(void) {
     u8g2_InitDisplay(&_u8g2);
     u8g2_SetPowerSave(&_u8g2, 0);
     Display::set_defaults();
+
+    _rdy = true;
 }
 
 void Display::set_defaults(void) {
@@ -91,15 +95,24 @@ void Display::test(void) {
 }
 
 void Display::update_info(robot_status_t robot_status) {
+    if (!_rdy) return;
+    xSemaphoreTake(_lock, portMAX_DELAY);
     _rs = robot_status;
+    xSemaphoreGive(_lock);
 }
 
 void Display::update_info(kicker_status_t kicker_status) {
+    if (!_rdy) return;
+    xSemaphoreTake(_lock, portMAX_DELAY);
     _ks = kicker_status;
+    xSemaphoreGive(_lock);
 }
 
 void Display::update_info(motor_status_t motor_status, uint8_t motor) {
+    if (!_rdy) return;
+    xSemaphoreTake(_lock, portMAX_DELAY);
     _ms[motor % 5] = motor_status;
+    xSemaphoreGive(_lock);
 }
 
 void Display::draw_battery(uint8_t x, uint8_t y, uint8_t percent) {
@@ -116,11 +129,17 @@ void Display::draw_battery(uint8_t x, uint8_t y, uint8_t percent) {
 }
 
 void Display::draw_header(void) {
+    if (!_rdy) return;
+    xSemaphoreTake(_lock, portMAX_DELAY);
+    robot_status_t rs = _rs;
+    xSemaphoreGive(_lock);
+
+
     Display::set_defaults();
-    Display::draw_battery(0, 4, _rs.battery_percent);
+    Display::draw_battery(0, 4, rs.battery_percent);
     
     char buf[32];
-    snprintf(buf, sizeof(buf), "Team: %s ID: %d", (_rs.team == Team::Blue ? "B" : "Y"), _rs.id);
+    snprintf(buf, sizeof(buf), "Team: %s ID: %d", (rs.team == Team::Blue ? "B" : "Y"), rs.id);
     u8g2_DrawStr(&_u8g2, 40, 10, buf);
     u8g2_DrawLine(&_u8g2, 0, DISPLAY_HEADER_Y - 1, DISPLAY_WIDTH, DISPLAY_HEADER_Y - 1);
 }
@@ -154,22 +173,30 @@ void Display::draw_window(void) {
 }
 
 void Display::next_window(void) {
+    // Atomic write
     _window = static_cast<Window>(circular_mod((int8_t)_window, 1, DISPLAY_WINDOWS));
 }
 
 void Display::prev_window(void) {
+    // Atomic write
     _window = static_cast<Window>(circular_mod((int8_t)_window, -1, DISPLAY_WINDOWS));
 }
 
 void Display::draw_rs(void) {
+    if (!_rdy) return;
+    xSemaphoreTake(_lock, portMAX_DELAY);
+    robot_status_t rs = _rs;
+    kicker_status_t ks = _ks;
+    xSemaphoreGive(_lock);
+
     Display::set_defaults();
     char buf[32];
     // TEMP radio overwrite till radio driver written
     snprintf(buf, sizeof(buf), "Radio: %s SR: %d%%", "DEAD", 56);
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 8, buf);
-    snprintf(buf, sizeof(buf), "Kicker: %s V: %dv", (_rs.kick_healthy ? "GOOD" : "DEAD"), _ks.voltage);
+    snprintf(buf, sizeof(buf), "Kicker: %s V: %dv", (rs.kick_healthy ? "GOOD" : "DEAD"), ks.voltage);
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 16, buf);
-    snprintf(buf, sizeof(buf), "Kicking: %s", (_rs.kick_status ? "RDY" : "NOT"));
+    snprintf(buf, sizeof(buf), "Kicking: %s", (rs.kick_status ? "RDY" : "NOT"));
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 24, buf);
     uint32_t now = HAL_GetTick();
     snprintf(buf, sizeof(buf), "Uptime: %ldh %ldm %lds", now / 3600000, (now % 3600000) / 60000, (now % 60000) / 1000);
@@ -177,30 +204,40 @@ void Display::draw_rs(void) {
 }
 
 void Display::draw_ks(void) {
+    if (!_rdy) return;
+    xSemaphoreTake(_lock, portMAX_DELAY);
+    kicker_status_t ks = _ks;
+    xSemaphoreGive(_lock);
+
     Display::set_defaults();
     char buf[32];
 
-    snprintf(buf, sizeof(buf), "Error: %0x", (uint8_t)_ks.error);
+    snprintf(buf, sizeof(buf), "Error: %0x", (uint8_t)ks.error);
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 10, buf);
-    snprintf(buf, sizeof(buf), "Ball: %s", (_ks.bs == BallSense::Triggered ? "TRIG" : "NONE"));
+    snprintf(buf, sizeof(buf), "Ball: %s", (ks.bs == BallSense::Triggered ? "TRIG" : "NONE"));
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 22, buf);
-    snprintf(buf, sizeof(buf), "Voltage: %dv", _ks.voltage);
+    snprintf(buf, sizeof(buf), "Voltage: %dv", ks.voltage);
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 34, buf);
 
     u8g2_DrawStr(&_u8g2, 74, DISPLAY_HEADER_Y + 8, "200v");
     u8g2_DrawStr(&_u8g2, 86, DISPLAY_HEADER_Y + 48, "0v");
     u8g2_DrawBox(&_u8g2, 99, DISPLAY_HEADER_Y + 4, 21, 45);
     u8g2_SetDrawColor(&_u8g2, 0);
-    uint8_t empty = (200 - _ks.voltage) * 44 / 200;
+    uint8_t empty = (200 - ks.voltage) * 44 / 200;
     u8g2_DrawBox(&_u8g2, 100, DISPLAY_HEADER_Y + 5, 19, empty);
 }
 
 void Display::draw_ms(uint8_t motor) {
+    if (!_rdy) return;
+    xSemaphoreTake(_lock, portMAX_DELAY);
+    robot_status_t rs = _rs;
+    xSemaphoreGive(_lock);
+
     Display::set_defaults();
     char buf[32];
 
     snprintf(buf, sizeof(buf), "Motor: %d", motor);
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 10, buf);
-    snprintf(buf, sizeof(buf), "Error: %s", ((_rs.motor_errors >> motor) & 0b1) ? "Y" : "N");
+    snprintf(buf, sizeof(buf), "Error: %s", ((rs.motor_errors >> motor) & 0b1) ? "Y" : "N");
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 22, buf);
 }

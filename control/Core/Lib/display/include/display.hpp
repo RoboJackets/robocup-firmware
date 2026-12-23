@@ -140,6 +140,8 @@ void prev_window(void);
 
 private:
     u8g2_t _u8g2;
+    bool _rdy = false;
+    SemaphoreHandle_t _lock;
     Window _window = Window::RobotStatus;
     robot_status_t _rs;
     kicker_status_t _ks;
