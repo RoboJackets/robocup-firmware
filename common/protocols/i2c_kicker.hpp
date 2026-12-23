@@ -61,7 +61,7 @@ struct __attribute__((packed)) kicker_status_t {
 // Charge voltage R 
 #define KICKER_REG_VOLTAGE 0x06
 // Ball sensed R (0 = None | 1 = Breakbeam Broken)
-#define KICKER_BALL_SENSED 0x07
+#define KICKER_REG_BALL_SENSED 0x07
 // Error Report R (See error table)
 #define KICKER_REG_ERROR 0x08
 

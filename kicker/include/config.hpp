@@ -1,0 +1,17 @@
+#pragma once
+
+#define DEBUG 0
+
+#define BB_TASK_FREQUENCY_MS 1000 / 100 // 100Hz
+
+#define I2C_CTRL_FREQ 400 * 1000
+#define I2C_MEM_SIZE 128
+
+#define WATCHDOG_TIMEOUT_MS 1000
+
+#define CHARGE_SYNC_EN 1
+#define CHARGE_SYNC_FREQ 100000 // Hz
+
+#define BB_THRESHOLD 500
+#define KALPHA_BB 128
+#define BB_BLOCKAGE_CHECK_MS 100
