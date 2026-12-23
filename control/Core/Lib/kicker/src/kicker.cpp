@@ -3,10 +3,8 @@
 Kicker::Kicker(I2C_HandleTypeDef* i2c_bus, uint8_t address) :
     _i2c(i2c_bus), _addr(address) {}
 
-int Kicker::begin() {
-    if (HAL_I2C_IsDeviceReady(_i2c, _addr, 2, KICKER_I2C_TIMEOUT_MS) != HAL_OK) {
-        return -1;
-    }
+int Kicker::begin(void) {
+    if (HAL_I2C_IsDeviceReady(_i2c, _addr, 2, KICKER_I2C_TIMEOUT_MS) != HAL_OK) return -1;
     return 0;
 }
 

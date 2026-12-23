@@ -1,6 +1,6 @@
 #include "imu.hpp"
 
-
+// Precomputed scalers to convert raw gyroscope data to rad/s
 static float g_fs_to_sclaer(IMUGFS gfs) {
     switch (gfs) {
         case IMUGFS::FS1:
@@ -19,6 +19,7 @@ static float g_fs_to_sclaer(IMUGFS gfs) {
     return 0.0f;
 }
 
+// Precomputed scalers to convert raw accelerometer data to m/s^2
 static float a_fs_to_scaler(IMUAFS afs) {
     switch (afs) {
         case IMUAFS::FS1:
@@ -33,6 +34,7 @@ static float a_fs_to_scaler(IMUAFS afs) {
     return 0.0f;
 }
 
+// Converts 2's compliment LE IMU data to int16_t
 static int16_t s16(uint8_t* p) {
     return (int16_t)((uint16_t)p[1] << 8 | p[0]);
 }

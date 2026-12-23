@@ -41,7 +41,6 @@ static inline int8_t circular_mod(int8_t n, int8_t i, int8_t max) {
 
 void Display::begin(void) {
     MX_I2C3_Init();
-    _sl = xSemaphoreCreateMutex();
 
     memset((uint8_t*)&_rs, 0, sizeof(_rs));
     memset((uint8_t*)&_ks, 0, sizeof(_ks));
@@ -51,8 +50,6 @@ void Display::begin(void) {
     u8g2_InitDisplay(&_u8g2);
     u8g2_SetPowerSave(&_u8g2, 0);
     Display::set_defaults();
-
-    _rdy = true;
 }
 
 void Display::set_defaults(void) {

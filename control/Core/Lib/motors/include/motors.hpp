@@ -26,7 +26,7 @@ public:
      * 
      * @return 0 on success, -1 on failure
      */
-    int begin();
+    int begin(void);
 
     /**
      * Sends new setpoint command to motor

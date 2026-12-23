@@ -25,6 +25,7 @@
 // Number of cyclable windows
 #define DISPLAY_WINDOWS 7
 
+// All available windows for display
 enum class Window : int8_t {
     RobotStatus = 0,
     KickerStatus = 1,
@@ -92,7 +93,7 @@ void update_info(kicker_status_t kicker_status);
 void update_info(motor_status_t motor_status, uint8_t motor);
 
 /**
- * Draws a battery graphic
+ * Draws a battery graphic to buffer
  * 
  * @param x left most pixel
  * @param y top most pixel
@@ -101,29 +102,29 @@ void update_info(motor_status_t motor_status, uint8_t motor);
 void draw_battery(uint8_t x, uint8_t y, uint8_t percent);
 
 /**
- * Draws header info
+ * Draws header info to buffer
  */
 void draw_header(void);
 
 /**
- * Draws RobotStatus window
+ * Draws RobotStatus window to buffer
  */
 void draw_rs(void);
 
 /**
- * Draws KickerStatus window
+ * Draws KickerStatus window to buffer
  */
 void draw_ks(void);
 
 /**
- * Draws Motor window for selected motor
+ * Draws Motor window for selected motor to buffer
  * 
  * @param motor motor to display
  */
 void draw_ms(uint8_t motor);
 
 /**
- * Draws currently selected window
+ * Draws currently selected window to buffer
  */
 void draw_window(void);
 
@@ -140,8 +141,6 @@ void prev_window(void);
 private:
     u8g2_t _u8g2;
     Window _window = Window::RobotStatus;
-    SemaphoreHandle_t _sl;
-    bool _rdy = false;
     robot_status_t _rs;
     kicker_status_t _ks;
     motor_status_t _ms[5];

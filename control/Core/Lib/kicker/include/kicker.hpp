@@ -21,7 +21,7 @@ public:
      * 
      * @return 0 on success, -1 on failure
      */
-    int begin();
+    int begin(void);
 
     /**
      * Writes command to kicker

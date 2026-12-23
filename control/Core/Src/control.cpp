@@ -267,6 +267,7 @@ extern "C" void control_init(void) {
     // Init access mutexes
     status_lock = xSemaphoreCreateMutex();
     command_lock = xSemaphoreCreateMutex();
+    // Clear statuses
     memset((uint8_t*)&command, 0, sizeof(command));
     memset((uint8_t*)&status, 0, sizeof(status));
     // Read DIP switch
