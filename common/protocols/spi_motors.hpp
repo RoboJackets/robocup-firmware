@@ -23,8 +23,6 @@ struct __attribute__((packed)) motor_status_t {
 
 struct __attribute__((packed)) motor_command_t {
     int32_t velocity;
-    uint32_t _b1;
-    uint32_t _b2;
-    uint32_t _b3;
+    uint8_t _unused[12];
     uint32_t magic;
 };

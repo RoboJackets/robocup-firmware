@@ -182,7 +182,7 @@ void Display::draw_ks(void) {
 
     snprintf(buf, sizeof(buf), "Error: %0x", (uint8_t)_ks.error);
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 10, buf);
-    snprintf(buf, sizeof(buf), "Ball: %s", (_ks.ball_sensed ? "TRIG" : "NONE"));
+    snprintf(buf, sizeof(buf), "Ball: %s", (_ks.bs == BallSense::Triggered ? "TRIG" : "NONE"));
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 22, buf);
     snprintf(buf, sizeof(buf), "Voltage: %dv", _ks.voltage);
     u8g2_DrawStr(&_u8g2, 0, DISPLAY_HEADER_Y + 34, buf);

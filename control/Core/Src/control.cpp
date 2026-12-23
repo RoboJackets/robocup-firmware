@@ -236,8 +236,8 @@ static void TaskKicker(void* pvParameters) {
 
         kcmd.sm = cmd.sm;
         kcmd.tm = cmd.tm;
-        kcmd.kick_str = cmd.kick_strength;
-        kcmd.charge_allowed = alive;
+        kcmd.kick_str = cmd.kick_str;
+        kcmd.charge = (alive ? ChargeAllowed::Allowed : ChargeAllowed::StandDown);
 
         bool healthy = true;
         if (kicker.send_command(kcmd) != 0) healthy = false;
@@ -245,14 +245,14 @@ static void TaskKicker(void* pvParameters) {
         if (kstatus.error != KickerError::None) healthy = false;
 
         xSemaphoreTake(status_lock, portMAX_DELAY);
-        status.ball_sense = kstatus.ball_sensed;
+        status.bs = kstatus.bs;
         status.kick_healthy = healthy;
         status.kick_status = (cmd.tm != TriggerMode::Disabled);
         xSemaphoreGive(status_lock);
 
         display.update_info(kstatus);
 
-        printf("[KICKER] Voltage: %d | Ball sensed?: %d | Error: %0x\n", kstatus.voltage, kstatus.ball_sensed, (uint8_t)kstatus.error);
+        printf("[KICKER] Voltage: %d | Ball sensed?: %d | Error: %0x\n", kstatus.voltage, (uint8_t)kstatus.bs, (uint8_t)kstatus.error);
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
 }
