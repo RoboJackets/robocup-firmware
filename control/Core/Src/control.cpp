@@ -213,7 +213,7 @@ static void TaskKicker(void* pvParameters) {
         status.kick_status = (cmd.tm != TriggerMode::Disabled);
         xSemaphoreGive(status_lock);
 
-        printf("[KICKER] Voltage: %d | Ball sensed?: %d | Error: %0x\n", kstatus.voltage, kstatus.ball_sensed, kstatus.error);
+        printf("[KICKER] Voltage: %d | Ball sensed?: %d | Error: %0x\n", kstatus.voltage, kstatus.ball_sensed, (uint8_t)kstatus.error);
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
 }
@@ -228,8 +228,8 @@ extern "C" void control_init(void) {
     // Init access mutexes
     status_lock = xSemaphoreCreateMutex();
     command_lock = xSemaphoreCreateMutex();
-    memset(&command, 0, sizeof(command));
-    memset(&status, 0, sizeof(status));
+    memset((uint8_t*)&command, 0, sizeof(command));
+    memset((uint8_t*)&status, 0, sizeof(status));
     // Read DIP switch
     status.team = (HAL_GPIO_ReadPin(DIP5_GPIO_Port, DIP5_Pin) ? Team::Yellow : Team::Blue);
     status.id = (HAL_GPIO_ReadPin(DIP0_GPIO_Port, DIP0_Pin) << 0 |
