@@ -52,6 +52,9 @@ void TaskBB(void* pvParameters) {
     bool bb_blockage_check = false;
 
     for (;;) {
+        // Kill in event of error
+        if (context.mem[KICKER_REG_ERROR] != (uint8_t)KickerError::None) break;
+
         int16_t bb_off = read_bb();
         gpio_put(PIN_BB_TRIG, 1);
         vTaskDelay(pdMS_TO_TICKS(5));
@@ -76,14 +79,17 @@ void TaskBB(void* pvParameters) {
         }
 
         if (!bb_blockage_check && to_ms_since_boot(get_absolute_time()) - startup > BB_BLOCKAGE_CHECK_MS) {
-            if (context.mem[KICKER_REG_BALL_SENSED] == (uint8_t)BallSense::Triggered) {
+            if (E_BB_BLOCKAGE && context.mem[KICKER_REG_BALL_SENSED] == (uint8_t)BallSense::Triggered) {
                 context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::BreakbeamBlockage;
+                break;
             }
             bb_blockage_check = true;
         }
 
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
-    }  
+    }
+    // Error occured stop
+    vTaskDelete(NULL);
 }
 
 // HV read task
@@ -95,6 +101,9 @@ void TaskHV(void* pvParameters) {
     bool hv_primed = false;
 
     for (;;) {
+        // Kill in event of error
+        if (context.mem[KICKER_REG_ERROR] != (uint8_t)KickerError::None) break;
+
         float hv_raw = read_hv() * HV_CONVERSION;
         hv = (hv_primed ? ((255 - KALPHA_HV) * hv + KALPHA_HV * (uint16_t)hv_raw) / 255 : (uint16_t)hv_raw);
         hv_primed = true;
@@ -111,8 +120,21 @@ void TaskHV(void* pvParameters) {
         #if DEBUG
         printf("[HV] Cap Voltage: %d\n", hv); 
         #endif
+
+        // Error checking
+        if (E_MAJOR_OVER_VOLTAGE && hv > HV_OVEROVERVOLT) {
+            context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::MajorOverVoltage;
+            break;
+        }
+        if (E_OVER_VOLTAGE && hv > HV_OVERVOLT) {
+            context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::OverVoltage;
+            break;
+        }
+
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
+    // Error occured stop
+    vTaskDelete(NULL);
 }
 
 // Watchdog monitor task
@@ -153,6 +175,9 @@ void TaskKicker(void* pvParameters) {
     uint32_t last_kick = to_ms_since_boot(get_absolute_time());
 
     for (;;) {
+        // Kill in event of error
+        if (context.mem[KICKER_REG_ERROR] != (uint8_t)KickerError::None) break;
+
         uint32_t t = to_ms_since_boot(get_absolute_time());
 
         // All values are 1 byte so individually atomic
@@ -163,7 +188,6 @@ void TaskKicker(void* pvParameters) {
 
         bool charge_allowed = cmd.charge == ChargeAllowed::Allowed;
         bool bs = ks.bs == BallSense::Triggered;
-        
 
         // Check for valid kick
         if (cmd.tm != TriggerMode::Disabled && t - last_kick > KICK_COOLDOWN_MS) {
@@ -177,10 +201,30 @@ void TaskKicker(void* pvParameters) {
                 #endif
             }
             if (cmd.tm == TriggerMode::Immediate) {
+                uint8_t v1 = context.mem[KICKER_REG_VOLTAGE];
+                if (charging) {
+                    context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::ChargeKickOverlap;
+                    break;
+                }
                 kick(cmd.kick_str, cmd.sm);
+                uint8_t v2 = context.mem[KICKER_REG_VOLTAGE];
+                if (E_NO_DISCHARGE && v1 > 10 && cmd.kick_str > 1 && v1 - v2 < MIN_VOLT_DROP) {
+                    context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::NoDischarge;
+                    break;
+                }
                 last_kick = t;
             } else if (cmd.tm == TriggerMode::Breakbeam && bs) {
+                uint8_t v1 = context.mem[KICKER_REG_VOLTAGE];
+                if (charging) {
+                    context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::ChargeKickOverlap;
+                    break;
+                }
                 kick(cmd.kick_str, cmd.sm);
+                uint8_t v2 = context.mem[KICKER_REG_VOLTAGE];
+                if (E_NO_DISCHARGE && v1 > 10 && cmd.kick_str > 1 && v1 - v2 < MIN_VOLT_DROP) {
+                    context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::NoDischarge;
+                    break;
+                }
                 last_kick = t;
             }
         }
@@ -217,7 +261,46 @@ void TaskKicker(void* pvParameters) {
         }
         gp_led_out(pattern);
 
+        // Error Checking
+        if (E_CHARGE_TIMEOUT && charging && t - charge_start > CHARGE_TIMEOUT_MS) {
+            context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::NoCharge;
+        }
+
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
+    }
+    // Error occured stop charging and kill
+    gpio_put(PIN_DCHG_DISABLE, 1);
+    gpio_put(PIN_CHARGE_EN, 0);
+    vTaskDelete(NULL);
+}
+
+void TaskERR(void* pvParameters) {
+    uint16_t blink_rate = 500;
+    for (;;) {
+        // Wait until error occurs
+        KickerError err = static_cast<KickerError>(context.mem[KICKER_REG_ERROR]);
+        if (err == KickerError::None) {
+            vTaskDelay(500);
+            continue;
+        }
+
+        // Kill self on error
+        if (err == KickerError::MajorOverVoltage) {
+            suicide_protocol();
+            blink_rate = 200;
+        } else {
+            hard_shutdown();
+        }
+        
+        // Final loop of life
+        while (1) {
+            printf("[ERROR] KICKER ERROR: %0x\n", (uint8_t)err);
+            if (err == KickerError::MajorOverVoltage) printf("I DON'T WANT TO DIE\n");
+            hv_led_out((uint8_t)err);
+            vTaskDelay(pdMS_TO_TICKS(blink_rate));
+            hv_led_out(0);
+            vTaskDelay(pdMS_TO_TICKS(blink_rate));
+        }
     }
 }
 
@@ -316,6 +399,7 @@ int main() {
     xTaskCreateAffinitySet(TaskBB, "TaskBB", 1024, NULL, 1, 2, NULL);
     xTaskCreateAffinitySet(TaskHV, "TaskHV", 1024, NULL, 1, 2, NULL);
     xTaskCreateAffinitySet(TaskWD, "TaskWD", 512, NULL, 1, 2, NULL);
+    xTaskCreateAffinitySet(TaskERR, "TaskERR", 512, NULL, 2, 2, NULL);
     xTaskCreateAffinitySet(TaskKicker, "TaskKicker", 1024, NULL, 1, 1, NULL);
 
     vTaskStartScheduler();
@@ -412,4 +496,26 @@ uint16_t read_hv() {
     uint16_t voltage_val = adc_read();
     xSemaphoreGive(adc_lock);
     return voltage_val;
+}
+
+void hard_shutdown() {
+    gpio_put(PIN_BB_TRIG, 0);
+    gpio_put(PIN_BB_LED, 1);
+    gpio_put(PIN_CHARGE_EN, 0);
+    gpio_put(PIN_DCHG_DISABLE, 0);
+    sleep_ms(CHARGE_COOLDOWN_MS);
+    gpio_put(PIN_KICK_TRIG, 1);
+    busy_wait_us(MAX_KICK_TIME_US);
+    gpio_put(PIN_KICK_TRIG, 0);
+    sleep_ms(KICK_COOLDOWN_MS);
+    gpio_put(PIN_DCHG_DISABLE, 1);
+}
+
+void suicide_protocol() {
+    gpio_put(PIN_BB_TRIG, 0);
+    gpio_put(PIN_BB_LED, 1);
+    gpio_put(PIN_CHARGE_EN, 0);
+    gpio_put(PIN_DCHG_DISABLE, 0);
+    gpio_put(PIN_KICK_TRIG, 1);
+    gpio_put(PIN_CHIP_TRIG, 1);
 }

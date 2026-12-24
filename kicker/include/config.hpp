@@ -3,7 +3,7 @@
 #define DEBUG 1
 
 #define BB_TASK_FREQUENCY_MS 1000 / 100 // 100Hz
-#define HV_TASK_FREQUENCY_MS 1000 / 10 // 10Hz
+#define HV_TASK_FREQUENCY_MS 1000 / 100 // 100Hz
 #define WD_TASK_FREQUENCY_MS 1000 / 10 // 10Hz
 #define Kicker_TASK_FREQUENCY_MS 1000 / 10 // 10Hz
 
@@ -32,3 +32,17 @@
 #define MAX_KICK_TIME_US 20200
 #define KICK_COOLDOWN_MS 200
 #define CHARGE_COOLDOWN_MS 100
+
+// Error checking values
+#define CHARGE_TIMEOUT_MS 20000
+#define MIN_VOLT_DROP 5
+
+// Enables for specific errors
+#define E_OVER_VOLTAGE 1
+#define E_MAJOR_OVER_VOLTAGE 1
+#define E_CONTINUOUS_CHARGING 1
+#define E_CONTINUOUS_DISCHARGING 1
+#define E_NO_CHARGE 1
+#define E_CHARGE_TIMEOUT 1
+#define E_NO_DISCHARGE 1
+#define E_BB_BLOCKAGE 1
