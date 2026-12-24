@@ -106,3 +106,19 @@ static inline bool power_parser_feed(POWER_PARSER *p, uint8_t byte){
     }
     return false;
 }
+
+//Fills in magic, type, seq, and checksum. Returns the length to send (0 if tyoe is unknown)
+static inline uint8_t power_msg_finish(void *msg, uint8_t msg_type, uint8_t seq){
+    uint8_t len = power_msg_len(msg_type);
+    if (len == 0)
+        return 0;
+    uint8_t *b = (uint8_t *)msg;
+    b[0] = 0x52;
+    b[1] = 0x4A;
+    b[2] = msg_type;
+    b[3] = seq;
+    uint8_t data_len = len - sizeof(uint32_t);
+    uint32_t crc = crc32(b, data_len);
+    memcpy(&b[data_len], &crc, sizeof(crc));
+    return len;
+}
