@@ -37,8 +37,8 @@ pico_sdk_init()
 
 # Shared header-only protocol library (sibling directory)
 add_subdirectory(
-    ${CMAKE_CURRENT_LIST_DIR}/../common_protocol
-    ${CMAKE_CURRENT_BINARY_DIR}/common_protocol
+    ${CMAKE_CURRENT_LIST_DIR}/../common/protocols
+    ${CMAKE_CURRENT_BINARY_DIR}/protocols
 )
 
 # Add executable. Default name is the project name, version 0.1
@@ -78,7 +78,7 @@ target_link_libraries(power-board
         hardware_pwm
         hardware_flash
         hardware_watchdog
-        common_protocol
+        protocols
         )
 
 # Add the standard include files to the build
