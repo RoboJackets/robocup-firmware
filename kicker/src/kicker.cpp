@@ -1,21 +1,6 @@
-#include <stdio.h>
-#include <string.h>
-#include <math.h>
-#include "pico/stdlib.h"
-#include "pico/i2c_slave.h"
-#include "hardware/i2c.h"
-#include "hardware/pwm.h"
-#include "hardware/adc.h"
-
-#include "FreeRTOS.h"
-#include "task.h"
-#include "semphr.h"
-
 #include "kicker.hpp"
-#include "config.hpp"
-#include "pins.hpp"
-#include "i2c_kicker.hpp"
 
+// Lock protecting ADC accesses
 SemaphoreHandle_t adc_lock;
 
 // I2C register information
@@ -54,6 +39,7 @@ void __isr i2c_slave_handler(i2c_inst_t *i2c, i2c_slave_event_t event) {
     }
 }
 
+// Breakbeam read task
 void TaskBB(void* pvParameters) {
     const TickType_t xFrequency = pdMS_TO_TICKS(BB_TASK_FREQUENCY_MS);
     TickType_t xLastWakeTime = xTaskGetTickCount();
@@ -100,6 +86,7 @@ void TaskBB(void* pvParameters) {
     }  
 }
 
+// HV read task
 void TaskHV(void* pvParameters) {
     const TickType_t xFrequency = pdMS_TO_TICKS(BB_TASK_FREQUENCY_MS);
     TickType_t xLastWakeTime = xTaskGetTickCount();
@@ -113,6 +100,14 @@ void TaskHV(void* pvParameters) {
         hv_primed = true;
         context.mem[KICKER_REG_VOLTAGE] = hv;
 
+        uint8_t pattern = 0;
+        pattern |= hv > HV_MIN;
+        pattern |= (hv > HV_MAX / 4) << 1;
+        pattern |= (hv > HV_MAX / 2) << 2;
+        pattern |= (hv > 3 * HV_MAX / 4) << 3;
+        pattern |= (hv > HV_MAX - HV_MIN) << 4;
+        hv_led_out(pattern);
+
         #if DEBUG
         printf("[HV] Cap Voltage: %d\n", hv); 
         #endif
@@ -120,8 +115,110 @@ void TaskHV(void* pvParameters) {
     }
 }
 
-void TaskKicker(void* pvParameters) {
+// Watchdog monitor task
+void TaskWD(void* pvParameters) {
+    const TickType_t xFrequency = pdMS_TO_TICKS(WD_TASK_FREQUENCY_MS);
+    TickType_t xLastWakeTime = xTaskGetTickCount();
 
+    uint32_t wdt = to_ms_since_boot(get_absolute_time());
+    for (;;) {
+        uint32_t t = to_ms_since_boot(get_absolute_time());
+        if (context.mem[KICKER_REG_WATCHDOG] == KICKER_WHO_AM_I) {
+            wdt = t;
+            context.mem[KICKER_REG_WATCHDOG] = 0;
+        }
+
+        // Disable charging and kicking on watchdog timeout
+        if (t - wdt > WATCHDOG_TIMEOUT_MS) {
+            context.mem[KICKER_REG_CHARGE_ALLOWED] = (uint8_t)ChargeAllowed::StandDown;
+            context.mem[KICKER_REG_TRIGGER_MODE] = (uint8_t)TriggerMode::Disabled;
+
+            #if DEBUG
+            printf("[WD] Watchdog tiggered\n");
+            #endif
+        }
+
+        xTaskDelayUntil(&xLastWakeTime, xFrequency);
+    }
+}
+
+// Charge and Kick manager
+void TaskKicker(void* pvParameters) {
+    const TickType_t xFrequency = pdMS_TO_TICKS(Kicker_TASK_FREQUENCY_MS);
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+
+    bool charging = false;
+    uint32_t last_charge = to_ms_since_boot(get_absolute_time());
+    uint32_t charge_start = to_ms_since_boot(get_absolute_time());
+    uint32_t last_kick = to_ms_since_boot(get_absolute_time());
+
+    for (;;) {
+        uint32_t t = to_ms_since_boot(get_absolute_time());
+
+        // All values are 1 byte so individually atomic
+        kicker_command_t cmd;
+        memcpy(&cmd, context.mem + KICKER_REG_COMMAND, sizeof(cmd));
+        kicker_status_t ks;
+        memcpy(&ks, context.mem + KICKER_REG_STATUS, sizeof(ks));
+
+        bool charge_allowed = cmd.charge == ChargeAllowed::Allowed;
+        bool bs = ks.bs == BallSense::Triggered;
+        
+
+        // Check for valid kick
+        if (cmd.tm != TriggerMode::Disabled && t - last_kick > KICK_COOLDOWN_MS) {
+            // Disable charging when about to kick (Can still charge if awaiting breakbeam)
+            if (charging && !(cmd.tm == TriggerMode::Breakbeam && !bs)) {
+                charging = false;
+                last_charge = t;
+                gpio_put(PIN_CHARGE_EN, 0);
+                #if DEBUG
+                printf("[KICKER] Stopping charge\n");
+                #endif
+            }
+            if (cmd.tm == TriggerMode::Immediate) {
+                kick(cmd.kick_str, cmd.sm);
+                last_kick = t;
+            } else if (cmd.tm == TriggerMode::Breakbeam && bs) {
+                kick(cmd.kick_str, cmd.sm);
+                last_kick = t;
+            }
+        }
+
+        // Charge when allowed, needed, and safe
+        if (!charging && charge_allowed && ks.voltage < HV_MAX - HV_MIN && t - last_charge > KICK_COOLDOWN_MS && t - last_kick > KICK_COOLDOWN_MS) {
+            charging = true;
+            charge_start = t;
+            gpio_put(PIN_DCHG_DISABLE, 1);
+            gpio_put(PIN_CHARGE_EN, 1);
+            #if DEBUG
+            printf("[KICKER] Starting charge\n");
+            #endif
+        } else if (charging && (ks.voltage >= HV_MAX || !charge_allowed)) {
+            charging = false;
+            last_charge = t;
+            gpio_put(PIN_CHARGE_EN, 0);
+            #if DEBUG
+            printf("[KICKER] Stopping charge\n");
+            #endif
+        }
+
+        // Drive GP LEDs
+        uint8_t pattern = 0;
+        if (cmd.tm != TriggerMode::Disabled) {
+            if (cmd.sm == ShootMode::Chip) {
+                pattern |= 0b010;
+            } else {
+                pattern |= 0b100;
+            }
+        }
+        if (charging) {
+            pattern |= 0b001;
+        }
+        gp_led_out(pattern);
+
+        xTaskDelayUntil(&xLastWakeTime, xFrequency);
+    }
 }
 
 void kicker_init() {
@@ -218,11 +315,37 @@ int main() {
 
     xTaskCreateAffinitySet(TaskBB, "TaskBB", 1024, NULL, 1, 2, NULL);
     xTaskCreateAffinitySet(TaskHV, "TaskHV", 1024, NULL, 1, 2, NULL);
+    xTaskCreateAffinitySet(TaskWD, "TaskWD", 512, NULL, 1, 2, NULL);
     xTaskCreateAffinitySet(TaskKicker, "TaskKicker", 1024, NULL, 1, 1, NULL);
 
     vTaskStartScheduler();
 
     while (true) tight_loop_contents();
+}
+
+void kick(uint8_t str, ShootMode sm) {
+    // Allow dischage
+    gpio_put(PIN_DCHG_DISABLE, 0);
+
+    uint32_t kick_time = (MAX_KICK_TIME_US * str * str) / 225;
+
+    #if DEBUG
+    printf("[KICKER] KICKING!!!!!\n");
+    #endif
+
+    taskENTER_CRITICAL();
+    if (sm == ShootMode::Chip) {
+        gpio_put(PIN_CHIP_TRIG, 1);
+    } else {
+        gpio_put(PIN_KICK_TRIG, 1);
+    }
+    busy_wait_us(kick_time);
+    gpio_put(PIN_CHIP_TRIG, 0);
+    gpio_put(PIN_KICK_TRIG, 0);
+    taskEXIT_CRITICAL();
+
+    // Clear kick command
+    context.mem[KICKER_REG_TRIGGER_MODE] = (uint8_t)TriggerMode::Disabled;
 }
 
 // Bit pattern: 000 | MAX | HIGH | MID | LOW | MIN, 1 = ON
