@@ -49,7 +49,7 @@ enum POWER_FAULT_CODE {
   FAULT_ESTOP        = 0x8, // e-stop pressed
 };
 
-enum POWER_BOARD_REV { POWER_V1_0 = 0x10 };
+enum POWER_BOARD_REV { POWER_V1_0 = 0x10, POWER_V1_1 = 0x11};
 
 // Control -> Power PING_MSG
 #pragma pack(push, 1)
@@ -114,7 +114,7 @@ STATIC_ASSERT(sizeof(POWER_SHUTDOWN_HARD_MSG) == 8);
 
 // Power -> Control PONG_MSG
 #pragma pack(push, 1)
-typedef struct PONG_MSG_MSG {
+typedef struct POWER_PONG_MSG {
   uint16_t magic;
   uint8_t msg_type;
   uint8_t seq; // sender counter, wraps at 256
@@ -122,9 +122,9 @@ typedef struct PONG_MSG_MSG {
 
   /* Data end */
   uint32_t checksum;
-} PONG_MSG_MSG;
+} POWER_PONG_MSG;
 #pragma pack(pop)
-STATIC_ASSERT(sizeof(PONG_MSG_MSG) == 8);
+STATIC_ASSERT(sizeof(POWER_PONG_MSG) == 8);
 
 // Power -> Control POWER_STATUS
 #pragma pack(push, 1)
@@ -140,11 +140,11 @@ typedef struct POWER_STATUS_MSG {
   uint8_t cool_channels; // last 2 bits are for ch1 and ch2 enable
   uint8_t fan_duty;      //  duty cycle of onboard fan 0-255
   int16_t temp_ambient;  // Ambient temp, °C, LSB = 0.25°C
-  uint8_t vbatt_cell0;   // Voltage of battery cell 0, LSB = 0.1 V
-  uint8_t vbatt_cell1;   // Voltage of battery cell 1, LSB = 0.1 V
-  uint8_t vbatt_cell2;   // Voltage of battery cell 2, LSB = 0.1 V
-  uint8_t vbatt_cell3;   // Voltage of battery cell 3, LSB = 0.1 V
-  uint8_t vbatt_cell4;   // Voltage of battery cell 4, LSB = 0.1 V
+  uint8_t vbatt_cell0;   // Voltage of battery cell 0, LSB = 20 mV
+  uint8_t vbatt_cell1;   // Voltage of battery cell 1, LSB = 20 mV
+  uint8_t vbatt_cell2;   // Voltage of battery cell 2, LSB = 20 mV
+  uint8_t vbatt_cell3;   // Voltage of battery cell 3, LSB = 20 mV
+  uint8_t vbatt_cell4;   // Voltage of battery cell 4, LSB = 20 mV
   uint8_t batt_percent;  // SoC estimation of battery , %
   /* Data end */
   uint32_t checksum;
@@ -159,12 +159,13 @@ typedef struct POWER_SHUTDOWN_REQ_MSG {
   uint8_t msg_type;
   uint8_t seq;
   /* Data start */
-
+  uint8_t reason;        // one of POWER_FAULT_CODE, FAULT_NONE = power button
+  uint16_t deadline_ms;  // time control has before power is cut
   /* Data end */
   uint32_t checksum;
 } POWER_SHUTDOWN_REQ_MSG;
 #pragma pack(pop)
-STATIC_ASSERT(sizeof(POWER_SHUTDOWN_REQ_MSG) == 8);
+STATIC_ASSERT(sizeof(POWER_SHUTDOWN_REQ_MSG) == 11);
 
 // Power -> Control POWER_INIT
 #pragma pack(push, 1)

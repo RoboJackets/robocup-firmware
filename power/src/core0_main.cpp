@@ -7,6 +7,7 @@
 #include "hardware/gpio.h"
 #include "pico/flash.h"
 #include "pico/stdlib.h"
+#include "uart_power.h"
 #include <stdio.h>
 
 void core0_main() {

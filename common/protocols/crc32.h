@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-inline uint32_t crc32(uint8_t *buf, size_t length) {
+static inline uint32_t crc32(uint8_t *buf, size_t length) {
   uint32_t crc = ~0u;
   while (length--) {
     crc ^= *buf++;
