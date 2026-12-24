@@ -8,6 +8,7 @@
 #include "hardware/i2c.h"
 #include "hardware/pwm.h"
 #include "hardware/adc.h"
+#include "hardware/watchdog.h"
 
 #include "FreeRTOS.h"
 #include "task.h"

@@ -59,6 +59,7 @@ target_link_libraries(kicker
         hardware_i2c
         hardware_pwm
         hardware_adc
+        hardware_watchdog
         FreeRTOS-Kernel
         FreeRTOS-Kernel-Heap4
         common)

@@ -60,6 +60,8 @@ enum class KickerReg : uint8_t {
     BallSensed = 0x07,
     // Error Report R (See error table)
     Error = 0x08,
+    // Write to restart kicker W
+    Restart = 0x10,
 };
 
 // Read a full kicker_status_t from this reg to get all info at once R

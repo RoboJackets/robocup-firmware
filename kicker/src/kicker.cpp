@@ -209,6 +209,11 @@ void TaskWD(void* pvParameters) {
     uint32_t wdt = to_ms_since_boot(get_absolute_time());
     for (;;) {
         uint32_t t = to_ms_since_boot(get_absolute_time());
+        if (context.mem[(uint8_t)KickerReg::Restart] != 0) {
+            printf("[WD] REBOOTING\n");
+            watchdog_reboot(0, 0, 0);
+            while(1) tight_loop_contents();
+        }
         if (context.mem[(uint8_t)KickerReg::Watchdog] == KICKER_WHO_AM_I) {
             wdt = t;
             context.mem[(uint8_t)KickerReg::Watchdog] = 0;
