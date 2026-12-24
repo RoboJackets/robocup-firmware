@@ -8,14 +8,36 @@
 #include "pico/flash.h"
 #include "pico/stdlib.h"
 #include "uart_power.h"
+#include "power_parser.h"
 #include <stdio.h>
 
 void core0_main() {
+  uint64_t last_ping = 0;
+  uint64_t last_print = 0;
+  uint32_t recieved = 0;
+  uint32_t sent = 0;
+  uint8_t seq = 0;
+  POWER_PARSER p;
+  power_parser_reset(&p);
 
-  uint8_t buf[] = {0, 1, 2, 3, 4, 5, 6};
-
-  while (true) {
-    printf("Checksum: %u\n", crc32(buf, sizeof(buf)));
-    sleep_ms(1000);
+  while(true) {
+    uint64_t now = time_us_64();
+    if (now - last_ping >=100000){
+      last_ping = now;
+      POWER_PING_MSG ping;
+      uint8_t len = power_msg_finish(&ping, POWER_PING, seq);
+      uart_write_blocking(UART_COMMAND, (uint8_t *)&ping, len);
+      seq++;
+      sent++;
+    }
+    while (uart_is_readable(UART_COMMAND)){
+      bool result = power_parser_feed(&p, uart_getc(UART_COMMAND));
+      if (result)
+        recieved++;
+    }
+    if (now - last_print >= 1000000){
+      last_print = now;
+      printf("sent: %lu, received: %lu\n", sent, recieved);
+    }
   }
 };

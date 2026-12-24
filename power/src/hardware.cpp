@@ -172,8 +172,8 @@ static void hardware_i2c_init() {
 static void hardware_uart_init() {
   // UART0 (to control board), 115200 8N1
   uart_init(UART_COMMAND, 115200);
-  gpio_set_function(UART0_TX_PIN, GPIO_FUNC_UART);
-  gpio_set_function(UART0_RX_PIN, GPIO_FUNC_UART);
+  gpio_set_function(UART0_TX_PIN, UART_FUNCSEL_NUM(UART_COMMAND, UART0_TX_PIN));
+  gpio_set_function(UART0_RX_PIN, UART_FUNCSEL_NUM(UART_COMMAND, UART0_RX_PIN));
 }
 
 static void hardware_sensors_init() {
