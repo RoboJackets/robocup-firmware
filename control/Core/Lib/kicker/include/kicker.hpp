@@ -41,6 +41,15 @@ public:
      */
     int get_status(kicker_status_t* status);
 
+    /**
+     * Sends a restart command to the kicker
+     * 
+     * @return 0 on success, -1 on failure
+     * 
+     * @note Should call `begin()` again after a short delay to ensure connection
+     */
+    int reboot(void);
+
 private:
     I2C_HandleTypeDef* _i2c;
     uint8_t _addr;

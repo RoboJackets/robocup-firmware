@@ -9,16 +9,19 @@ int Kicker::begin(void) {
 }
 
 int Kicker::send_command(kicker_command_t cmd) {
-    if (Kicker::begin() < 0) return -1;
     // Set "magic" for heartbeat
     cmd.watchdog = KICKER_WHO_AM_I;
-    if (HAL_I2C_Mem_Write(_i2c, _addr, KICKER_REG_COMMAND, I2C_MEMADD_SIZE_8BIT, (uint8_t*)&cmd, sizeof(cmd), KICKER_I2C_TIMEOUT_MS) != HAL_OK) return -1;
+    if (HAL_I2C_Mem_Write(_i2c, _addr, (uint8_t)KICKER_REG_COMMAND, I2C_MEMADD_SIZE_8BIT, (uint8_t*)&cmd, sizeof(cmd), KICKER_I2C_TIMEOUT_MS) != HAL_OK) return -1;
     return 0;
 }
 
 int Kicker::get_status(kicker_status_t* status) {
-    if (Kicker::begin() < 0) return -1;
+    if (HAL_I2C_Mem_Read(_i2c, _addr, (uint8_t)KICKER_REG_STATUS, I2C_MEMADD_SIZE_8BIT, (uint8_t*)status, sizeof(*status), KICKER_I2C_TIMEOUT_MS) != HAL_OK) return -1;
+    return 0;
+}
 
-    if (HAL_I2C_Mem_Read(_i2c, _addr, KICKER_REG_STATUS, I2C_MEMADD_SIZE_8BIT, (uint8_t*)status, sizeof(*status), KICKER_I2C_TIMEOUT_MS) != HAL_OK) return -1;
+int Kicker::reboot(void) {
+    uint8_t cmd = 0x1;
+    if (HAL_I2C_Mem_Write(_i2c, _addr, (uint8_t)KickerReg::Restart, I2C_MEMADD_SIZE_8BIT, &cmd, sizeof(cmd), KICKER_I2C_TIMEOUT_MS) != HAL_OK) return -1;
     return 0;
 }

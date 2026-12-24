@@ -226,6 +226,18 @@ static void TaskKicker(void* pvParameters) {
     static kicker_command_t kcmd;
     static kicker_status_t kstatus;
 
+    // Allow time for breakbeam check and then cycle reboots if BB Blockage
+    vTaskDelay(pdMS_TO_TICKS(500));
+    memset((uint8_t*)&kstatus, 0, sizeof(kstatus));
+    while (kicker.get_status(&kstatus) && kstatus.error == KickerError::BreakbeamBlockage) {
+        printf("[KICKER] BB Blockage attempting restart\n");
+        if (kicker.reboot() != 0) break; // Too broken to fix
+        vTaskDelay(pdMS_TO_TICKS(100)); // Allow to boot
+        if (kicker.begin() != 0) break; // Too broken to fix
+        vTaskDelay(pdMS_TO_TICKS(500)); // Allow kicker check
+        memset((uint8_t*)&kstatus, 0, sizeof(kstatus));
+    }
+
     for (;;) {
         memset((uint8_t*)&kcmd, 0, sizeof(kcmd));
         memset((uint8_t*)&kstatus, 0, sizeof(kstatus));
@@ -251,7 +263,6 @@ static void TaskKicker(void* pvParameters) {
         xSemaphoreGive(status_lock);
 
         display.update_info(kstatus);
-
         printf("[KICKER] Voltage: %d | Ball sensed?: %d | Error: %0x\n", kstatus.voltage, (uint8_t)kstatus.bs, (uint8_t)kstatus.error);
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
