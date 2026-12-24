@@ -67,6 +67,7 @@ void __isr gpio_callback(uint gpio, uint32_t events) {
     }
 }
 
+// Button read task
 void TaskBTN(void* pvParameters) {
     const TickType_t xFrequency = pdMS_TO_TICKS(BTN_TASK_FREQUENCY_MS);
     TickType_t xLastWakeTime = xTaskGetTickCount();
@@ -474,6 +475,7 @@ int main() {
 
     xTaskCreateAffinitySet(TaskBB, "TaskBB", 1024, NULL, 1, 2, NULL);
     xTaskCreateAffinitySet(TaskHV, "TaskHV", 1024, NULL, 1, 2, NULL);
+    xTaskCreateAffinitySet(TaskBTN, "TaskBTN", 1024, NULL, 1, 2, NULL);
     xTaskCreateAffinitySet(TaskWD, "TaskWD", 512, NULL, 1, 2, NULL);
     xTaskCreateAffinitySet(TaskERR, "TaskERR", 512, NULL, 2, 2, NULL);
     xTaskCreateAffinitySet(TaskKicker, "TaskKicker", 1024, NULL, 1, 1, NULL);
