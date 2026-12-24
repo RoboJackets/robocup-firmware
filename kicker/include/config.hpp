@@ -3,6 +3,7 @@
 #define DEBUG 0
 
 #define BB_TASK_FREQUENCY_MS 1000 / 100 // 100Hz
+#define HV_TASK_FREQUENCY_MS 1000 / 10 // 10Hz
 
 #define I2C_CTRL_FREQ 400 * 1000
 #define I2C_MEM_SIZE 128
@@ -15,3 +16,7 @@
 #define BB_THRESHOLD 500
 #define KALPHA_BB 128
 #define BB_BLOCKAGE_CHECK_MS 100
+
+#define VOLT_RANGE 3.3 / 4096.0 // Pico Vref vs ADC
+#define HV_CONVERSION 250 / 2.025 * VOLT_RANGE // Voltage scale with divider values
+#define KALPHA_HV 200

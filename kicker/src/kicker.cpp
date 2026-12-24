@@ -81,6 +81,9 @@ void TaskBB(void* pvParameters) {
         if (bb_diff < BB_THRESHOLD) {
             gpio_put(PIN_BB_LED, 0);
             context.mem[KICKER_REG_BALL_SENSED] = (uint8_t)BallSense::Triggered;
+            #if DEBUG
+            printf("[BB] Triggered!\n");
+            #endif
         } else {
             gpio_put(PIN_BB_LED, 1);
             context.mem[KICKER_REG_BALL_SENSED] = (uint8_t)BallSense::None;
@@ -98,7 +101,23 @@ void TaskBB(void* pvParameters) {
 }
 
 void TaskHV(void* pvParameters) {
-    
+    const TickType_t xFrequency = pdMS_TO_TICKS(BB_TASK_FREQUENCY_MS);
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+
+    uint8_t hv;
+    bool hv_primed = false;
+
+    for (;;) {
+        float hv_raw = read_hv() * HV_CONVERSION;
+        hv = (hv_primed ? ((255 - KALPHA_HV) * hv + KALPHA_HV * (uint16_t)hv_raw) / 255 : (uint16_t)hv_raw);
+        hv_primed = true;
+        context.mem[KICKER_REG_VOLTAGE] = hv;
+
+        #if DEBUG
+        printf("[HV] Cap Voltage: %d\n", hv); 
+        #endif
+        xTaskDelayUntil(&xLastWakeTime, xFrequency);
+    }
 }
 
 void TaskKicker(void* pvParameters) {
