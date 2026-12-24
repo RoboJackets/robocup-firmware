@@ -274,6 +274,7 @@ void TaskKicker(void* pvParameters) {
     vTaskDelete(NULL);
 }
 
+// Unrecoverable error handler, does nothing till error occurs
 void TaskERR(void* pvParameters) {
     uint16_t blink_rate = 500;
     for (;;) {
@@ -407,6 +408,7 @@ int main() {
     while (true) tight_loop_contents();
 }
 
+// Performs a kick and clears the kick request
 void kick(uint8_t str, ShootMode sm) {
     // Allow dischage
     gpio_put(PIN_DCHG_DISABLE, 0);
@@ -498,6 +500,7 @@ uint16_t read_hv() {
     return voltage_val;
 }
 
+// Semi-safe shutdown to be called if an error occurs
 void hard_shutdown() {
     gpio_put(PIN_BB_TRIG, 0);
     gpio_put(PIN_BB_LED, 1);
@@ -511,6 +514,8 @@ void hard_shutdown() {
     gpio_put(PIN_DCHG_DISABLE, 1);
 }
 
+// Unsafe shutdown in event over major over-voltage event
+// WILL DESTROY THE BOARD
 void suicide_protocol() {
     gpio_put(PIN_BB_TRIG, 0);
     gpio_put(PIN_BB_LED, 1);
