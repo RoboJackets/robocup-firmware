@@ -127,11 +127,11 @@ void TaskBB(void* pvParameters) {
 
         int16_t bb_off = read_bb();
         gpio_put(PIN_BB_TRIG, 1);
-        vTaskDelay(pdMS_TO_TICKS(5));
+        vTaskDelay(pdMS_TO_TICKS(1));
 
         int16_t bb_on = read_bb();
         gpio_put(PIN_BB_TRIG, 0);
-        vTaskDelay(pdMS_TO_TICKS(20));
+        // vTaskDelay(pdMS_TO_TICKS(8));
 
         int16_t raw_bb_diff = abs(bb_off - bb_on);
         bb_diff = (bb_primed ? ((255 - KALPHA_BB) * bb_diff + KALPHA_BB * raw_bb_diff) / 255 : raw_bb_diff);
@@ -164,16 +164,13 @@ void TaskBB(void* pvParameters) {
 
 // HV read task
 void TaskHV(void* pvParameters) {
-    const TickType_t xFrequency = pdMS_TO_TICKS(BB_TASK_FREQUENCY_MS);
+    const TickType_t xFrequency = pdMS_TO_TICKS(HV_TASK_FREQUENCY_MS);
     TickType_t xLastWakeTime = xTaskGetTickCount();
 
     uint8_t hv;
     bool hv_primed = false;
 
     for (;;) {
-        // Kill in event of error
-        if (context.mem[KICKER_REG_ERROR] != (uint8_t)KickerError::None) break;
-
         float hv_raw = read_hv() * HV_CONVERSION;
         hv = (hv_primed ? ((255 - KALPHA_HV) * hv + KALPHA_HV * (uint16_t)hv_raw) / 255 : (uint16_t)hv_raw);
         hv_primed = true;
@@ -192,19 +189,16 @@ void TaskHV(void* pvParameters) {
         #endif
 
         // Error checking
-        if (E_MAJOR_OVER_VOLTAGE && hv > HV_OVEROVERVOLT) {
-            context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::MajorOverVoltage;
-            break;
-        }
         if (E_OVER_VOLTAGE && hv > HV_OVERVOLT) {
-            context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::OverVoltage;
-            break;
+            if (E_MAJOR_OVER_VOLTAGE && hv > HV_OVEROVERVOLT) {
+                context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::MajorOverVoltage;
+            } else {
+                context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::OverVoltage;
+            }
         }
 
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
-    // Error occured stop
-    vTaskDelete(NULL);
 }
 
 // Watchdog monitor task
@@ -223,6 +217,7 @@ void TaskWD(void* pvParameters) {
         if (context.mem[KICKER_REG_WATCHDOG] == WATCHDOG_OVERRIDE) {
             context.mem[KICKER_REG_WATCHDOG] = 0;
             vTaskDelay(pdMS_TO_TICKS(WATCHDOG_OVERRIDE_TIME_MS));
+            xLastWakeTime = xTaskGetTickCount();
             continue;
         }
 
@@ -275,28 +270,29 @@ void TaskKicker(void* pvParameters) {
                 #if DEBUG
                 printf("[KICKER] Stopping charge\n");
                 #endif
+                sleep_ms(1);
             }
             if (cmd.tm == TriggerMode::Immediate) {
-                uint8_t v1 = context.mem[KICKER_REG_VOLTAGE];
+                uint8_t v1 = read_hv() * HV_CONVERSION;
                 if (charging) {
                     context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::ChargeKickOverlap;
                     break;
                 }
                 kick(cmd.kick_str, cmd.sm);
-                uint8_t v2 = context.mem[KICKER_REG_VOLTAGE];
+                uint8_t v2 = read_hv() * HV_CONVERSION;
                 if (E_NO_DISCHARGE && v1 > 10 && cmd.kick_str > 1 && v1 - v2 < MIN_VOLT_DROP) {
                     context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::NoDischarge;
                     break;
                 }
                 last_kick = t;
             } else if (cmd.tm == TriggerMode::Breakbeam && bs) {
-                uint8_t v1 = context.mem[KICKER_REG_VOLTAGE];
+                uint8_t v1 = read_hv() * HV_CONVERSION;
                 if (charging) {
                     context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::ChargeKickOverlap;
                     break;
                 }
                 kick(cmd.kick_str, cmd.sm);
-                uint8_t v2 = context.mem[KICKER_REG_VOLTAGE];
+                uint8_t v2 = read_hv() * HV_CONVERSION;
                 if (E_NO_DISCHARGE && v1 > 10 && cmd.kick_str > 1 && v1 - v2 < MIN_VOLT_DROP) {
                     context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::NoDischarge;
                     break;
@@ -339,14 +335,12 @@ void TaskKicker(void* pvParameters) {
 
         // Error Checking
         if (E_CHARGE_TIMEOUT && charging && t - charge_start > CHARGE_TIMEOUT_MS) {
-            context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::NoCharge;
+            context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::ChargeTimeout;
         }
 
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
-    // Error occured stop charging and kill
-    gpio_put(PIN_DCHG_DISABLE, 1);
-    gpio_put(PIN_CHARGE_EN, 0);
+    // Error occured stop
     vTaskDelete(NULL);
 }
 
@@ -446,6 +440,10 @@ void kicker_init() {
     GPIO_INPUT_INIT(PIN_CHG_BTN);
     GPIO_INPUT_INIT(PIN_CHP_BTN);
     GPIO_INPUT_INIT(PIN_KCK_BTN);
+
+    gpio_set_irq_enabled_with_callback(PIN_CHG_BTN, GPIO_IRQ_EDGE_FALL, true, gpio_callback);
+    gpio_set_irq_enabled(PIN_CHP_BTN, GPIO_IRQ_EDGE_FALL, true);
+    gpio_set_irq_enabled(PIN_KCK_BTN, GPIO_IRQ_EDGE_FALL, true);
     /* End Button Init */
 
     /* Breakbeam Init */
@@ -489,7 +487,7 @@ int main() {
 void kick(uint8_t str, ShootMode sm) {
     // Allow dischage
     gpio_put(PIN_DCHG_DISABLE, 0);
-
+    if (str > MAX_KICK_STR) str = MAX_KICK_STR;
     uint32_t kick_time = (MAX_KICK_TIME_US * str * str) / 225;
 
     #if DEBUG
