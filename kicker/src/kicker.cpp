@@ -78,11 +78,11 @@ void TaskBTN(void* pvParameters) {
             #if DEBUG
             printf("[BTN] Charge BTN pressed\n");
             #endif
-            context.mem[KICKER_REG_WATCHDOG] = WATCHDOG_OVERRIDE;
-            if (context.mem[KICKER_REG_CHARGE_ALLOWED] == (uint8_t)ChargeAllowed::Allowed) {
-                context.mem[KICKER_REG_CHARGE_ALLOWED] = (uint8_t)ChargeAllowed::StandDown;
+            context.mem[(uint8_t)KickerReg::Watchdog] = WATCHDOG_OVERRIDE;
+            if (context.mem[(uint8_t)KickerReg::ChargeAllowed] == (uint8_t)ChargeAllowed::Allowed) {
+                context.mem[(uint8_t)KickerReg::ChargeAllowed] = (uint8_t)ChargeAllowed::StandDown;
             } else {
-                context.mem[KICKER_REG_CHARGE_ALLOWED] = (uint8_t)ChargeAllowed::Allowed;
+                context.mem[(uint8_t)KickerReg::ChargeAllowed] = (uint8_t)ChargeAllowed::Allowed;
             }
         }
         if (chp_btn.pressed) {
@@ -90,20 +90,20 @@ void TaskBTN(void* pvParameters) {
             #if DEBUG
             printf("[BTN] Chip BTN pressed\n");
             #endif
-            context.mem[KICKER_REG_WATCHDOG] = WATCHDOG_OVERRIDE;
-            context.mem[KICKER_REG_SHOOT_MODE] = (uint8_t)ShootMode::Chip;
-            context.mem[KICKER_REG_KICK_STRENGTH] = MAX_KICK_STR;
-            context.mem[KICKER_REG_TRIGGER_MODE] = (uint8_t)TriggerMode::Immediate;
+            context.mem[(uint8_t)KickerReg::Watchdog] = WATCHDOG_OVERRIDE;
+            context.mem[(uint8_t)KickerReg::ShootMode] = (uint8_t)ShootMode::Chip;
+            context.mem[(uint8_t)KickerReg::KickStrength] = MAX_KICK_STR;
+            context.mem[(uint8_t)KickerReg::TriggerMode] = (uint8_t)TriggerMode::Immediate;
         }
         if (kck_btn.pressed) {
             kck_btn.pressed = false;
             #if DEBUG
             printf("[BTN] Kick BTN pressed\n");
             #endif
-            context.mem[KICKER_REG_WATCHDOG] = WATCHDOG_OVERRIDE;
-            context.mem[KICKER_REG_SHOOT_MODE] = (uint8_t)ShootMode::Kick;
-            context.mem[KICKER_REG_KICK_STRENGTH] = MAX_KICK_STR;
-            context.mem[KICKER_REG_TRIGGER_MODE] = (uint8_t)TriggerMode::Immediate;
+            context.mem[(uint8_t)KickerReg::Watchdog] = WATCHDOG_OVERRIDE;
+            context.mem[(uint8_t)KickerReg::ShootMode] = (uint8_t)ShootMode::Kick;
+            context.mem[(uint8_t)KickerReg::KickStrength] = MAX_KICK_STR;
+            context.mem[(uint8_t)KickerReg::TriggerMode] = (uint8_t)TriggerMode::Immediate;
         }
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
@@ -123,7 +123,7 @@ void TaskBB(void* pvParameters) {
 
     for (;;) {
         // Kill in event of error
-        if (context.mem[KICKER_REG_ERROR] != (uint8_t)KickerError::None) break;
+        if (context.mem[(uint8_t)KickerReg::Error] != (uint8_t)KickerError::None) break;
 
         int16_t bb_off = read_bb();
         gpio_put(PIN_BB_TRIG, 1);
@@ -139,18 +139,18 @@ void TaskBB(void* pvParameters) {
 
         if (bb_diff < BB_THRESHOLD) {
             gpio_put(PIN_BB_LED, 0);
-            context.mem[KICKER_REG_BALL_SENSED] = (uint8_t)BallSense::Triggered;
+            context.mem[(uint8_t)KickerReg::BallSensed] = (uint8_t)BallSense::Triggered;
             #if DEBUG
             printf("[BB] Triggered!\n");
             #endif
         } else {
             gpio_put(PIN_BB_LED, 1);
-            context.mem[KICKER_REG_BALL_SENSED] = (uint8_t)BallSense::None;
+            context.mem[(uint8_t)KickerReg::BallSensed] = (uint8_t)BallSense::None;
         }
 
         if (!bb_blockage_check && to_ms_since_boot(get_absolute_time()) - startup > BB_BLOCKAGE_CHECK_MS) {
-            if (E_BB_BLOCKAGE && context.mem[KICKER_REG_BALL_SENSED] == (uint8_t)BallSense::Triggered) {
-                context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::BreakbeamBlockage;
+            if (E_BB_BLOCKAGE && context.mem[(uint8_t)KickerReg::BallSensed] == (uint8_t)BallSense::Triggered) {
+                context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::BreakbeamBlockage;
                 break;
             }
             bb_blockage_check = true;
@@ -174,7 +174,7 @@ void TaskHV(void* pvParameters) {
         float hv_raw = read_hv() * HV_CONVERSION;
         hv = (hv_primed ? ((255 - KALPHA_HV) * hv + KALPHA_HV * (uint16_t)hv_raw) / 255 : (uint16_t)hv_raw);
         hv_primed = true;
-        context.mem[KICKER_REG_VOLTAGE] = hv;
+        context.mem[(uint8_t)KickerReg::Voltage] = hv;
 
         uint8_t pattern = 0;
         pattern |= hv > HV_MIN;
@@ -191,9 +191,9 @@ void TaskHV(void* pvParameters) {
         // Error checking
         if (E_OVER_VOLTAGE && hv > HV_OVERVOLT) {
             if (E_MAJOR_OVER_VOLTAGE && hv > HV_OVEROVERVOLT) {
-                context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::MajorOverVoltage;
+                context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::MajorOverVoltage;
             } else {
-                context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::OverVoltage;
+                context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::OverVoltage;
             }
         }
 
@@ -209,13 +209,13 @@ void TaskWD(void* pvParameters) {
     uint32_t wdt = to_ms_since_boot(get_absolute_time());
     for (;;) {
         uint32_t t = to_ms_since_boot(get_absolute_time());
-        if (context.mem[KICKER_REG_WATCHDOG] == KICKER_WHO_AM_I) {
+        if (context.mem[(uint8_t)KickerReg::Watchdog] == KICKER_WHO_AM_I) {
             wdt = t;
-            context.mem[KICKER_REG_WATCHDOG] = 0;
+            context.mem[(uint8_t)KickerReg::Watchdog] = 0;
         }
         // Internal override set by button to disable watchdog for a time
-        if (context.mem[KICKER_REG_WATCHDOG] == WATCHDOG_OVERRIDE) {
-            context.mem[KICKER_REG_WATCHDOG] = 0;
+        if (context.mem[(uint8_t)KickerReg::Watchdog] == WATCHDOG_OVERRIDE) {
+            context.mem[(uint8_t)KickerReg::Watchdog] = 0;
             vTaskDelay(pdMS_TO_TICKS(WATCHDOG_OVERRIDE_TIME_MS));
             xLastWakeTime = xTaskGetTickCount();
             continue;
@@ -223,8 +223,8 @@ void TaskWD(void* pvParameters) {
 
         // Disable charging and kicking on watchdog timeout
         if (t - wdt > WATCHDOG_TIMEOUT_MS) {
-            context.mem[KICKER_REG_CHARGE_ALLOWED] = (uint8_t)ChargeAllowed::StandDown;
-            context.mem[KICKER_REG_TRIGGER_MODE] = (uint8_t)TriggerMode::Disabled;
+            context.mem[(uint8_t)KickerReg::ChargeAllowed] = (uint8_t)ChargeAllowed::StandDown;
+            context.mem[(uint8_t)KickerReg::TriggerMode] = (uint8_t)TriggerMode::Disabled;
 
             #if DEBUG
             printf("[WD] Watchdog tiggered\n");
@@ -247,15 +247,15 @@ void TaskKicker(void* pvParameters) {
 
     for (;;) {
         // Kill in event of error
-        if (context.mem[KICKER_REG_ERROR] != (uint8_t)KickerError::None) break;
+        if (context.mem[(uint8_t)KickerReg::Error] != (uint8_t)KickerError::None) break;
 
         uint32_t t = to_ms_since_boot(get_absolute_time());
 
         // All values are 1 byte so individually atomic
         kicker_command_t cmd;
-        memcpy(&cmd, context.mem + KICKER_REG_COMMAND, sizeof(cmd));
+        memcpy(&cmd, context.mem + (uint8_t)KICKER_REG_COMMAND, sizeof(cmd));
         kicker_status_t ks;
-        memcpy(&ks, context.mem + KICKER_REG_STATUS, sizeof(ks));
+        memcpy(&ks, context.mem + (uint8_t)KICKER_REG_STATUS, sizeof(ks));
 
         bool charge_allowed = cmd.charge == ChargeAllowed::Allowed;
         bool bs = ks.bs == BallSense::Triggered;
@@ -275,26 +275,26 @@ void TaskKicker(void* pvParameters) {
             if (cmd.tm == TriggerMode::Immediate) {
                 uint8_t v1 = read_hv() * HV_CONVERSION;
                 if (charging) {
-                    context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::ChargeKickOverlap;
+                    context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::ChargeKickOverlap;
                     break;
                 }
                 kick(cmd.kick_str, cmd.sm);
                 uint8_t v2 = read_hv() * HV_CONVERSION;
                 if (E_NO_DISCHARGE && v1 > 10 && cmd.kick_str > 1 && v1 - v2 < MIN_VOLT_DROP) {
-                    context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::NoDischarge;
+                    context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::NoDischarge;
                     break;
                 }
                 last_kick = t;
             } else if (cmd.tm == TriggerMode::Breakbeam && bs) {
                 uint8_t v1 = read_hv() * HV_CONVERSION;
                 if (charging) {
-                    context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::ChargeKickOverlap;
+                    context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::ChargeKickOverlap;
                     break;
                 }
                 kick(cmd.kick_str, cmd.sm);
                 uint8_t v2 = read_hv() * HV_CONVERSION;
                 if (E_NO_DISCHARGE && v1 > 10 && cmd.kick_str > 1 && v1 - v2 < MIN_VOLT_DROP) {
-                    context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::NoDischarge;
+                    context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::NoDischarge;
                     break;
                 }
                 last_kick = t;
@@ -335,7 +335,7 @@ void TaskKicker(void* pvParameters) {
 
         // Error Checking
         if (E_CHARGE_TIMEOUT && charging && t - charge_start > CHARGE_TIMEOUT_MS) {
-            context.mem[KICKER_REG_ERROR] = (uint8_t)KickerError::ChargeTimeout;
+            context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::ChargeTimeout;
         }
 
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
@@ -349,24 +349,23 @@ void TaskERR(void* pvParameters) {
     uint16_t blink_rate = 500;
     for (;;) {
         // Wait until error occurs
-        KickerError err = static_cast<KickerError>(context.mem[KICKER_REG_ERROR]);
+        KickerError err = static_cast<KickerError>(context.mem[(uint8_t)KickerReg::Error]);
         if (err == KickerError::None) {
             vTaskDelay(500);
             continue;
         }
 
         // Kill self on error
-        if (err == KickerError::MajorOverVoltage) {
-            suicide_protocol();
-            blink_rate = 200;
-        } else {
-            hard_shutdown();
-        }
+        hard_shutdown();
         
         // Final loop of life
         while (1) {
             printf("[ERROR] KICKER ERROR: %0x\n", (uint8_t)err);
-            if (err == KickerError::MajorOverVoltage) printf("I DON'T WANT TO DIE\n");
+            if (err == KickerError::MajorOverVoltage) {
+                suicide_protocol();
+                blink_rate = 200;
+                printf("I DON'T WANT TO DIE\n");
+            }
             hv_led_out((uint8_t)err);
             vTaskDelay(pdMS_TO_TICKS(blink_rate));
             hv_led_out(0);
@@ -388,12 +387,12 @@ void kicker_init() {
     gpio_pull_up(PIN_CTRL_SCL);
 
     memset(&context, 0, sizeof(context));
-    context.mem[KICKER_REG_WHO_AM_I] = KICKER_WHO_AM_I;
+    context.mem[(uint8_t)KickerReg::WhoAmI] = KICKER_WHO_AM_I;
     kicker_status_t status;
     status.voltage = 0;
     status.bs = BallSense::None;
     status.error = KickerError::None;
-    memcpy(context.mem + KICKER_REG_STATUS, &status, sizeof(status));
+    memcpy(context.mem + (uint8_t)KICKER_REG_STATUS, &status, sizeof(status));
 
     i2c_init(I2C_CTRL_PORT, I2C_CTRL_FREQ);
     i2c_slave_init(I2C_CTRL_PORT, KICKER_I2C_ADDRESS, &i2c_slave_handler);
@@ -506,7 +505,7 @@ void kick(uint8_t str, ShootMode sm) {
     taskEXIT_CRITICAL();
 
     // Clear kick command
-    context.mem[KICKER_REG_TRIGGER_MODE] = (uint8_t)TriggerMode::Disabled;
+    context.mem[(uint8_t)KickerReg::TriggerMode] = (uint8_t)TriggerMode::Disabled;
 }
 
 // Bit pattern: 000 | MAX | HIGH | MID | LOW | MIN, 1 = ON
