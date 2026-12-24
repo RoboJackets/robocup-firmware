@@ -39,6 +39,75 @@ void __isr i2c_slave_handler(i2c_inst_t *i2c, i2c_slave_event_t event) {
     }
 }
 
+struct btn_t {
+    volatile bool pressed = false;
+    uint32_t last_pressed = 0;
+} chg_btn, chp_btn, kck_btn;
+
+// Button ISR
+void __isr gpio_callback(uint gpio, uint32_t events) {
+    uint32_t t = to_ms_since_boot(get_absolute_time());
+    if (gpio == PIN_CHG_BTN && (events & GPIO_IRQ_EDGE_FALL)) {
+        if (t - chg_btn.last_pressed > BTN_DEBOUNCE_MS) {
+            chg_btn.last_pressed = t;
+            chg_btn.pressed = true;
+        }
+    }
+    if (gpio == PIN_CHP_BTN && (events & GPIO_IRQ_EDGE_FALL)) {
+        if (t - chp_btn.last_pressed > BTN_DEBOUNCE_MS) {
+            chp_btn.last_pressed = t;
+            chp_btn.pressed = true;
+        }
+    }
+    if (gpio == PIN_KCK_BTN && (events & GPIO_IRQ_EDGE_FALL)) {
+        if (t - kck_btn.last_pressed > BTN_DEBOUNCE_MS) {
+            kck_btn.last_pressed = t;
+            kck_btn.pressed = true;
+        }
+    }
+}
+
+void TaskBTN(void* pvParameters) {
+    const TickType_t xFrequency = pdMS_TO_TICKS(BTN_TASK_FREQUENCY_MS);
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+
+    for (;;) {
+        if (chg_btn.pressed) {
+            chg_btn.pressed = false;
+            #if DEBUG
+            printf("[BTN] Charge BTN pressed\n");
+            #endif
+            context.mem[KICKER_REG_WATCHDOG] = WATCHDOG_OVERRIDE;
+            if (context.mem[KICKER_REG_CHARGE_ALLOWED] == (uint8_t)ChargeAllowed::Allowed) {
+                context.mem[KICKER_REG_CHARGE_ALLOWED] = (uint8_t)ChargeAllowed::StandDown;
+            } else {
+                context.mem[KICKER_REG_CHARGE_ALLOWED] = (uint8_t)ChargeAllowed::Allowed;
+            }
+        }
+        if (chp_btn.pressed) {
+            chp_btn.pressed = false;
+            #if DEBUG
+            printf("[BTN] Chip BTN pressed\n");
+            #endif
+            context.mem[KICKER_REG_WATCHDOG] = WATCHDOG_OVERRIDE;
+            context.mem[KICKER_REG_SHOOT_MODE] = (uint8_t)ShootMode::Chip;
+            context.mem[KICKER_REG_KICK_STRENGTH] = MAX_KICK_STR;
+            context.mem[KICKER_REG_TRIGGER_MODE] = (uint8_t)TriggerMode::Immediate;
+        }
+        if (kck_btn.pressed) {
+            kck_btn.pressed = false;
+            #if DEBUG
+            printf("[BTN] Kick BTN pressed\n");
+            #endif
+            context.mem[KICKER_REG_WATCHDOG] = WATCHDOG_OVERRIDE;
+            context.mem[KICKER_REG_SHOOT_MODE] = (uint8_t)ShootMode::Kick;
+            context.mem[KICKER_REG_KICK_STRENGTH] = MAX_KICK_STR;
+            context.mem[KICKER_REG_TRIGGER_MODE] = (uint8_t)TriggerMode::Immediate;
+        }
+        xTaskDelayUntil(&xLastWakeTime, xFrequency);
+    }
+}
+
 // Breakbeam read task
 void TaskBB(void* pvParameters) {
     const TickType_t xFrequency = pdMS_TO_TICKS(BB_TASK_FREQUENCY_MS);
@@ -148,6 +217,12 @@ void TaskWD(void* pvParameters) {
         if (context.mem[KICKER_REG_WATCHDOG] == KICKER_WHO_AM_I) {
             wdt = t;
             context.mem[KICKER_REG_WATCHDOG] = 0;
+        }
+        // Internal override set by button to disable watchdog for a time
+        if (context.mem[KICKER_REG_WATCHDOG] == WATCHDOG_OVERRIDE) {
+            context.mem[KICKER_REG_WATCHDOG] = 0;
+            vTaskDelay(pdMS_TO_TICKS(WATCHDOG_OVERRIDE_TIME_MS));
+            continue;
         }
 
         // Disable charging and kicking on watchdog timeout
