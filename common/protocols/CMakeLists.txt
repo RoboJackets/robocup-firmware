@@ -25,4 +25,5 @@ target_sources(protocols INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/i2c_kicker.h
     ${CMAKE_CURRENT_SOURCE_DIR}/spi_motors.h
     ${CMAKE_CURRENT_SOURCE_DIR}/i2c_speaker.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/power_parser.h
 )

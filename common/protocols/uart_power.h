@@ -40,13 +40,12 @@ enum FAULT_SEVERITY {
 enum POWER_FAULT_CODE {
   FAULT_NONE         = 0x0, // clean shutdown, nothing to report
   FAULT_LOW_BATTERY  = 0x1, // a cell is low. value = lowest cell, mV
-  FAULT_UNDERVOLTAGE = 0x2, // whole input dropped. value = pack mV
+  FAULT_UNDERVOLTAGE = 0x2, // whole input dropped. value = pack mV, only seen in last_fault
   FAULT_OVERCURRENT  = 0x3, // value = current, 10 mA steps
   FAULT_OVERTEMP     = 0x4, // value = board temp, 0.25 C steps
   FAULT_12V_RAIL     = 0x5, // 12 V didn't start, or dropped out
-  FAULT_LOAD_SWITCH  = 0x6, // main switch stuck, damaged or not turning on
-  FAULT_SENSOR       = 0x7, // current or temp sensor not responding
-  FAULT_ESTOP        = 0x8, // e-stop pressed
+  FAULT_SENSOR       = 0x6, // current or temp sensor not responding
+  FAULT_ESTOP        = 0x7, // e-stop pressed, only seen in last_fault
 };
 
 enum POWER_BOARD_REV { POWER_V1_0 = 0x10, POWER_V1_1 = 0x11};
