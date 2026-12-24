@@ -10,7 +10,7 @@
 #endif
 
 #define POWER_UART_BAUD 115200
-
+#define POWER_PROTOCOL_VERSION 2
 #define POWER_MSG_MAGIC 0x4A52 // "RJ" in LE
 
 enum POWER_MSG_TYPE {
@@ -19,12 +19,34 @@ enum POWER_MSG_TYPE {
   POWER_TEMP = 0x1,          // system-wide temperature readings
   POWER_SHUTDOWN_OK = 0x2,   // soft-shutdown finished
   POWER_SHUTDOWN_HARD = 0x3, // hard shutdown requested
+  POWER_INIT_ACK = 0x4,
+  POWER_FAULT_ACK = 0x5,
 
   /* Power Board -> Control Board */
   POWER_PONG = 0x10,         // reply to heartbeat
   POWER_STATUS = 0x11,       // statistics from the power board
   POWER_SHUTDOWN_REQ = 0x12, // request for soft shutdown
   POWER_INIT = 0x13,         // notification that all power rails are ready
+  POWER_FAULT = 0x14,
+};
+
+enum FAULT_SEVERITY {
+  //severity codes for control board-side power error handling
+  FAULT_WARNING = 0x0,             // monitor system thats giving warning (slightly high current, slight overheating, etc.)
+  FAULT_CRITICAL = 0x1,            // act before the deadline or I'll cut power
+  FAULT_SHUTDOWN = 0x2,            // already cut power
+};
+
+enum POWER_FAULT_CODE {
+  FAULT_NONE         = 0x0, // clean shutdown, nothing to report
+  FAULT_LOW_BATTERY  = 0x1, // a cell is low. value = lowest cell, mV
+  FAULT_UNDERVOLTAGE = 0x2, // whole input dropped. value = pack mV
+  FAULT_OVERCURRENT  = 0x3, // value = current, 10 mA steps
+  FAULT_OVERTEMP     = 0x4, // value = board temp, 0.25 C steps
+  FAULT_12V_RAIL     = 0x5, // 12 V didn't start, or dropped out
+  FAULT_LOAD_SWITCH  = 0x6, // main switch stuck, damaged or not turning on
+  FAULT_SENSOR       = 0x7, // current or temp sensor not responding
+  FAULT_ESTOP        = 0x8, // e-stop pressed
 };
 
 enum POWER_BOARD_REV { POWER_V1_0 = 0x10 };
@@ -151,10 +173,61 @@ typedef struct POWER_INIT_MSG {
   uint8_t msg_type;
   uint8_t seq;
   /* Data start */
+  uint8_t protocol_version;   // confirm same message layout
   uint8_t board_revision;     // one of POWER_BOARD_REV
+  uint8_t last_fault;         // reason for last shut down
   uint8_t firmware_commit[7]; // 7 chars of git commit hash of power firmware
   /* Data end */
   uint32_t checksum;
 } POWER_INIT_MSG;
 #pragma pack(pop)
-STATIC_ASSERT(sizeof(POWER_INIT_MSG) == 16);
+STATIC_ASSERT(sizeof(POWER_INIT_MSG) == 18);
+
+//Control -> Power POWER_INIT
+#pragma pack(push, 1)
+typedef struct POWER_INIT_ACK_MSG {
+  uint16_t magic;
+  uint8_t msg_type;
+  uint8_t seq;
+  /*Data start*/
+  uint8_t protocol_version; // send back control's message layout
+  /*Data end*/
+  uint32_t checksum;
+} POWER_INIT_ACK_MSG;
+#pragma pack(pop)
+STATIC_ASSERT(sizeof(POWER_INIT_ACK_MSG) == 9);
+
+//Power -> Control POWER_FAULT
+#pragma pack(push, 1)
+typedef struct POWER_FAULT_MSG {
+  uint16_t magic;
+  uint8_t msg_type;
+  uint8_t seq;
+  /*Data start*/
+  uint8_t event_id;      // id of fault
+  uint8_t severity;      // warning, critical, shutdown
+  uint8_t fault_code;    // indication of what is wrong
+  uint8_t active;        // 1 = started, 0 = cleared
+  int16_t value;         // data that triggered fault
+  uint16_t deadline_ms;  // time for control to act on fault
+  /*Data end*/
+  uint32_t checksum;
+} POWER_FAULT_MSG;
+#pragma pack(pop)
+STATIC_ASSERT(sizeof(POWER_FAULT_MSG) == 16);
+
+//Control -> Power POWER_FAULT
+#pragma pack(push, 1)
+typedef struct POWER_FAULT_ACK_MSG {
+  uint16_t magic;
+  uint8_t msg_type;
+  uint8_t seq;
+  /*Data start*/
+  uint8_t event_id; // fault being addressed
+  uint8_t result;   // handled = 1, unhandled/unable = 0
+  /*Data end*/
+  uint32_t checksum;
+} POWER_FAULT_ACK_MSG;
+#pragma pack(pop)
+STATIC_ASSERT(sizeof(POWER_FAULT_ACK_MSG) == 10);
+
