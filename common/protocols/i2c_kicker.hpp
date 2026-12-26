@@ -53,15 +53,15 @@ enum class KickerReg : uint8_t {
     // Charge Allowed R/W (0 = No Charge | 1 = Charge Allowed)
     ChargeAllowed = 0x4,
     // Heart beat reg for watchdog reset W
-    Watchdog = 0x05,
+    Watchdog = 0x06,
     // Charge voltage R 
-    Voltage = 0x06,
+    Voltage = 0x10,
     // Ball sensed R (0 = None | 1 = Breakbeam Broken)
-    BallSensed = 0x07,
+    BallSensed = 0x11,
     // Error Report R (See error table)
-    Error = 0x08,
+    Error = 0x12,
     // Write to restart kicker W
-    Restart = 0x10,
+    Restart = 0x20,
 };
 
 // Read a full kicker_status_t from this reg to get all info at once R

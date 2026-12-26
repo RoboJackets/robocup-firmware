@@ -227,15 +227,17 @@ static void TaskKicker(void* pvParameters) {
     static kicker_status_t kstatus;
 
     // Allow time for breakbeam check and then cycle reboots if BB Blockage
+    uint8_t restart_attempts = 0;
     vTaskDelay(pdMS_TO_TICKS(500));
     memset((uint8_t*)&kstatus, 0, sizeof(kstatus));
-    while (kicker.get_status(&kstatus) && kstatus.error == KickerError::BreakbeamBlockage) {
+    while (restart_attempts < 5 && kicker.get_status(&kstatus) == 0 && kstatus.error == KickerError::BreakbeamBlockage) {
         printf("[KICKER] BB Blockage attempting restart\n");
         if (kicker.reboot() != 0) break; // Too broken to fix
         vTaskDelay(pdMS_TO_TICKS(100)); // Allow to boot
         if (kicker.begin() != 0) break; // Too broken to fix
-        vTaskDelay(pdMS_TO_TICKS(500)); // Allow kicker check
+        vTaskDelay(pdMS_TO_TICKS(1000)); // Allow kicker check
         memset((uint8_t*)&kstatus, 0, sizeof(kstatus));
+        restart_attempts++;
     }
 
     for (;;) {

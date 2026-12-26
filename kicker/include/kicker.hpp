@@ -31,3 +31,5 @@ void kick(uint8_t str, ShootMode sm);
 
 void hard_shutdown(void);
 void suicide_protocol(void);
+
+void error_handler(KickerError err);

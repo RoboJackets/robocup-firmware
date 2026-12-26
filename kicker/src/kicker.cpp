@@ -3,6 +3,9 @@
 // Lock protecting ADC accesses
 SemaphoreHandle_t adc_lock;
 
+TaskHandle_t kick_task = NULL;
+TaskHandle_t err_task = NULL;
+
 // I2C register information
 struct i2c_mem_t {
     uint8_t mem[I2C_MEM_SIZE];
@@ -47,19 +50,19 @@ struct btn_t {
 // Button ISR
 void __isr gpio_callback(uint gpio, uint32_t events) {
     uint32_t t = to_ms_since_boot(get_absolute_time());
-    if (gpio == PIN_CHG_BTN && (events & GPIO_IRQ_EDGE_FALL)) {
+    if (gpio == PIN_CHG_BTN && (events & GPIO_IRQ_EDGE_RISE)) {
         if (t - chg_btn.last_pressed > BTN_DEBOUNCE_MS) {
             chg_btn.last_pressed = t;
             chg_btn.pressed = true;
         }
     }
-    if (gpio == PIN_CHP_BTN && (events & GPIO_IRQ_EDGE_FALL)) {
+    if (gpio == PIN_CHP_BTN && (events & GPIO_IRQ_EDGE_RISE)) {
         if (t - chp_btn.last_pressed > BTN_DEBOUNCE_MS) {
             chp_btn.last_pressed = t;
             chp_btn.pressed = true;
         }
     }
-    if (gpio == PIN_KCK_BTN && (events & GPIO_IRQ_EDGE_FALL)) {
+    if (gpio == PIN_KCK_BTN && (events & GPIO_IRQ_EDGE_RISE)) {
         if (t - kck_btn.last_pressed > BTN_DEBOUNCE_MS) {
             kck_btn.last_pressed = t;
             kck_btn.pressed = true;
@@ -122,9 +125,6 @@ void TaskBB(void* pvParameters) {
     bool bb_blockage_check = false;
 
     for (;;) {
-        // Kill in event of error
-        if (context.mem[(uint8_t)KickerReg::Error] != (uint8_t)KickerError::None) break;
-
         int16_t bb_off = read_bb();
         gpio_put(PIN_BB_TRIG, 1);
         vTaskDelay(pdMS_TO_TICKS(1));
@@ -150,16 +150,13 @@ void TaskBB(void* pvParameters) {
 
         if (!bb_blockage_check && to_ms_since_boot(get_absolute_time()) - startup > BB_BLOCKAGE_CHECK_MS) {
             if (E_BB_BLOCKAGE && context.mem[(uint8_t)KickerReg::BallSensed] == (uint8_t)BallSense::Triggered) {
-                context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::BreakbeamBlockage;
-                break;
+                error_handler(KickerError::BreakbeamBlockage);
             }
             bb_blockage_check = true;
         }
 
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
-    // Error occured stop
-    vTaskDelete(NULL);
 }
 
 // HV read task
@@ -167,7 +164,7 @@ void TaskHV(void* pvParameters) {
     const TickType_t xFrequency = pdMS_TO_TICKS(HV_TASK_FREQUENCY_MS);
     TickType_t xLastWakeTime = xTaskGetTickCount();
 
-    uint8_t hv;
+    uint16_t hv;
     bool hv_primed = false;
 
     for (;;) {
@@ -182,7 +179,7 @@ void TaskHV(void* pvParameters) {
         pattern |= (hv > HV_MAX / 2) << 2;
         pattern |= (hv > 3 * HV_MAX / 4) << 3;
         pattern |= (hv > HV_MAX - HV_MIN) << 4;
-        hv_led_out(pattern);
+        if (context.mem[(uint8_t)KickerReg::Error] == (uint8_t)KickerError::None) hv_led_out(pattern);
 
         #if DEBUG
         printf("[HV] Cap Voltage: %d\n", hv); 
@@ -191,9 +188,9 @@ void TaskHV(void* pvParameters) {
         // Error checking
         if (E_OVER_VOLTAGE && hv > HV_OVERVOLT) {
             if (E_MAJOR_OVER_VOLTAGE && hv > HV_OVEROVERVOLT) {
-                context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::MajorOverVoltage;
+                error_handler(KickerError::MajorOverVoltage);
             } else {
-                context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::OverVoltage;
+                error_handler(KickerError::OverVoltage);
             }
         }
 
@@ -251,9 +248,6 @@ void TaskKicker(void* pvParameters) {
     uint32_t last_kick = to_ms_since_boot(get_absolute_time());
 
     for (;;) {
-        // Kill in event of error
-        if (context.mem[(uint8_t)KickerReg::Error] != (uint8_t)KickerError::None) break;
-
         uint32_t t = to_ms_since_boot(get_absolute_time());
 
         // All values are 1 byte so individually atomic
@@ -278,29 +272,25 @@ void TaskKicker(void* pvParameters) {
                 sleep_ms(1);
             }
             if (cmd.tm == TriggerMode::Immediate) {
-                uint8_t v1 = read_hv() * HV_CONVERSION;
                 if (charging) {
-                    context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::ChargeKickOverlap;
-                    break;
+                    error_handler(KickerError::ChargeKickOverlap);
                 }
+                uint8_t v1 = read_hv() * HV_CONVERSION;
                 kick(cmd.kick_str, cmd.sm);
                 uint8_t v2 = read_hv() * HV_CONVERSION;
                 if (E_NO_DISCHARGE && v1 > 10 && cmd.kick_str > 1 && v1 - v2 < MIN_VOLT_DROP) {
-                    context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::NoDischarge;
-                    break;
+                    error_handler(KickerError::NoDischarge);
                 }
                 last_kick = t;
             } else if (cmd.tm == TriggerMode::Breakbeam && bs) {
-                uint8_t v1 = read_hv() * HV_CONVERSION;
                 if (charging) {
-                    context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::ChargeKickOverlap;
-                    break;
+                    error_handler(KickerError::ChargeKickOverlap);
                 }
+                uint8_t v1 = read_hv() * HV_CONVERSION;
                 kick(cmd.kick_str, cmd.sm);
                 uint8_t v2 = read_hv() * HV_CONVERSION;
                 if (E_NO_DISCHARGE && v1 > 10 && cmd.kick_str > 1 && v1 - v2 < MIN_VOLT_DROP) {
-                    context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::NoDischarge;
-                    break;
+                    error_handler(KickerError::NoDischarge);
                 }
                 last_kick = t;
             }
@@ -308,13 +298,21 @@ void TaskKicker(void* pvParameters) {
 
         // Charge when allowed, needed, and safe
         if (!charging && charge_allowed && ks.voltage < HV_MAX - HV_MIN && t - last_charge > KICK_COOLDOWN_MS && t - last_kick > KICK_COOLDOWN_MS) {
-            charging = true;
-            charge_start = t;
-            gpio_put(PIN_DCHG_DISABLE, 1);
-            gpio_put(PIN_CHARGE_EN, 1);
-            #if DEBUG
-            printf("[KICKER] Starting charge\n");
-            #endif
+            taskENTER_CRITICAL();
+            if (context.mem[(uint8_t)KickerReg::Error] == (uint8_t)KickerError::None) {
+                charging = true;
+                charge_start = t;
+                gpio_put(PIN_DCHG_DISABLE, 1);
+                gpio_put(PIN_CHARGE_EN, 1);
+                #if DEBUG
+                printf("[KICKER] Starting charge\n");
+                #endif
+            } else {
+                #if DEBUG
+                printf("[KICKER Error detected canceling charge!\n");
+                #endif
+            }
+            taskEXIT_CRITICAL();
         } else if (charging && (ks.voltage >= HV_MAX || !charge_allowed)) {
             charging = false;
             last_charge = t;
@@ -340,7 +338,7 @@ void TaskKicker(void* pvParameters) {
 
         // Error Checking
         if (E_CHARGE_TIMEOUT && charging && t - charge_start > CHARGE_TIMEOUT_MS) {
-            context.mem[(uint8_t)KickerReg::Error] = (uint8_t)KickerError::ChargeTimeout;
+            error_handler(KickerError::ChargeTimeout);
         }
 
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
@@ -351,31 +349,26 @@ void TaskKicker(void* pvParameters) {
 
 // Unrecoverable error handler, does nothing till error occurs
 void TaskERR(void* pvParameters) {
-    uint16_t blink_rate = 500;
-    for (;;) {
-        // Wait until error occurs
-        KickerError err = static_cast<KickerError>(context.mem[(uint8_t)KickerReg::Error]);
-        if (err == KickerError::None) {
-            vTaskDelay(500);
-            continue;
-        }
+    static uint16_t blink_rate = 500;
 
-        // Kill self on error
-        hard_shutdown();
-        
-        // Final loop of life
-        while (1) {
-            printf("[ERROR] KICKER ERROR: %0x\n", (uint8_t)err);
-            if (err == KickerError::MajorOverVoltage) {
-                suicide_protocol();
-                blink_rate = 200;
-                printf("I DON'T WANT TO DIE\n");
-            }
-            hv_led_out((uint8_t)err);
-            vTaskDelay(pdMS_TO_TICKS(blink_rate));
-            hv_led_out(0);
-            vTaskDelay(pdMS_TO_TICKS(blink_rate));
+    // Await error
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+    // Kill self on error
+    hard_shutdown();
+
+    for (;;) {
+        KickerError err = static_cast<KickerError>(context.mem[(uint8_t)KickerReg::Error]);
+        printf("[ERROR] KICKER ERROR: %0x\n", (uint8_t)err);
+        if (err == KickerError::MajorOverVoltage) {
+            suicide_protocol();
+            blink_rate = 200;
+            printf("I DON'T WANT TO DIE\n");
         }
+        hv_led_out((uint8_t)err);
+        vTaskDelay(pdMS_TO_TICKS(blink_rate));
+        hv_led_out(0);
+        vTaskDelay(pdMS_TO_TICKS(blink_rate));
     }
 }
 
@@ -445,9 +438,9 @@ void kicker_init() {
     GPIO_INPUT_INIT(PIN_CHP_BTN);
     GPIO_INPUT_INIT(PIN_KCK_BTN);
 
-    gpio_set_irq_enabled_with_callback(PIN_CHG_BTN, GPIO_IRQ_EDGE_FALL, true, gpio_callback);
-    gpio_set_irq_enabled(PIN_CHP_BTN, GPIO_IRQ_EDGE_FALL, true);
-    gpio_set_irq_enabled(PIN_KCK_BTN, GPIO_IRQ_EDGE_FALL, true);
+    gpio_set_irq_enabled_with_callback(PIN_CHG_BTN, GPIO_IRQ_EDGE_RISE, true, gpio_callback);
+    gpio_set_irq_enabled(PIN_CHP_BTN, GPIO_IRQ_EDGE_RISE, true);
+    gpio_set_irq_enabled(PIN_KCK_BTN, GPIO_IRQ_EDGE_RISE, true);
     /* End Button Init */
 
     /* Breakbeam Init */
@@ -479,8 +472,8 @@ int main() {
     xTaskCreateAffinitySet(TaskHV, "TaskHV", 1024, NULL, 1, 2, NULL);
     xTaskCreateAffinitySet(TaskBTN, "TaskBTN", 1024, NULL, 1, 2, NULL);
     xTaskCreateAffinitySet(TaskWD, "TaskWD", 512, NULL, 1, 2, NULL);
-    xTaskCreateAffinitySet(TaskERR, "TaskERR", 512, NULL, 2, 2, NULL);
-    xTaskCreateAffinitySet(TaskKicker, "TaskKicker", 1024, NULL, 1, 1, NULL);
+    xTaskCreateAffinitySet(TaskKicker, "TaskKicker", 1024, NULL, 1, 1, &kick_task);
+    xTaskCreate(TaskERR, "TaskERR", 512, NULL, 3, &err_task);
 
     vTaskStartScheduler();
 
@@ -581,6 +574,10 @@ uint16_t read_hv() {
 
 // Semi-safe shutdown to be called if an error occurs
 void hard_shutdown() {
+    xSemaphoreTake(adc_lock, portMAX_DELAY);
+    vTaskDelete(kick_task);
+    xSemaphoreGive(adc_lock);
+
     gpio_put(PIN_BB_TRIG, 0);
     gpio_put(PIN_BB_LED, 1);
     gpio_put(PIN_CHARGE_EN, 0);
@@ -602,4 +599,23 @@ void suicide_protocol() {
     gpio_put(PIN_DCHG_DISABLE, 0);
     gpio_put(PIN_KICK_TRIG, 1);
     gpio_put(PIN_CHIP_TRIG, 1);
+}
+
+void error_handler(KickerError err) {
+    if (err == KickerError::None) return;
+    const uint8_t reg = (uint8_t)KickerReg::Error;
+
+    taskENTER_CRITICAL();
+    uint8_t cur = context.mem[reg];
+    bool changed = cur == (uint8_t)KickerError::None ||
+        (err == KickerError::MajorOverVoltage && cur != (uint8_t)err);
+    if (changed) {
+        context.mem[reg] = (uint8_t)err;
+        gpio_put(PIN_CHARGE_EN, 0);
+    }
+    taskEXIT_CRITICAL();
+
+    if (changed) xTaskNotifyGive(err_task);
+    // The kicker must never carry on past a fault
+    if (xTaskGetCurrentTaskHandle() == kick_task) vTaskSuspend(NULL);
 }
