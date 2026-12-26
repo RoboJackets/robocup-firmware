@@ -38,19 +38,38 @@ enable_language(C CXX ASM)
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME})
 
+# Eigen config
+set(EIGEN_BUILD_DOC OFF CACHE BOOL "" FORCE)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 add_subdirectory(Core/Lib/usb_print)
+add_subdirectory(Core/Lib/motors)
+add_subdirectory(Core/Lib/kicker)
+add_subdirectory(Core/Lib/eigen)
+add_subdirectory(Core/Lib/motion)
+add_subdirectory(Core/Lib/imu)
+add_subdirectory(Core/Lib/u8g2)
+add_subdirectory(Core/Lib/display)
+add_subdirectory(Core/Lib/leds)
+
+add_subdirectory(
+    ${CMAKE_CURRENT_SOURCE_DIR}/../common
+    ${CMAKE_CURRENT_BINARY_DIR}/common
+)
 
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
+
 )
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     Core/Src/control.cpp
+    Core/Src/newlib_lock.c
 )
 
 # Add include paths
@@ -72,7 +91,18 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
     # Add user defined libraries
     usb_print
+    motors
+    common
+    kicker
+    Eigen3::Eigen
+    motion
+    imu
+    u8g2
+    display
+    leds
 )
+
+target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -u _printf_float)
 
 target_compile_options(${CMAKE_PROJECT_NAME} PRIVATE
     $<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions -fno-rtti -fno-threadsafe-statics>
