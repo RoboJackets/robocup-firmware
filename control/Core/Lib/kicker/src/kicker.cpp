@@ -8,9 +8,13 @@ int Kicker::begin(void) {
     return 0;
 }
 
+static uint8_t _num = 0;
 int Kicker::send_command(kicker_command_t cmd) {
     // Set "magic" for heartbeat
     cmd.watchdog = KICKER_WHO_AM_I;
+    // Set inc nums to ensure writes
+    cmd._num1 = _num;
+    cmd._num2 = _num++;
     if (HAL_I2C_Mem_Write(_i2c, _addr, (uint8_t)KICKER_REG_COMMAND, I2C_MEMADD_SIZE_8BIT, (uint8_t*)&cmd, sizeof(cmd), KICKER_I2C_TIMEOUT_MS) != HAL_OK) return -1;
     return 0;
 }

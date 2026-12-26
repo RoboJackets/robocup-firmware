@@ -247,12 +247,34 @@ void TaskKicker(void* pvParameters) {
     uint32_t charge_start = to_ms_since_boot(get_absolute_time());
     uint32_t last_kick = to_ms_since_boot(get_absolute_time());
 
+    kicker_command_t last{};
+
     for (;;) {
         uint32_t t = to_ms_since_boot(get_absolute_time());
 
-        // All values are 1 byte so individually atomic
-        kicker_command_t cmd;
-        memcpy(&cmd, context.mem + (uint8_t)KICKER_REG_COMMAND, sizeof(cmd));
+        kicker_command_t raw, cmd;
+        // Ensure complete message received
+        taskENTER_CRITICAL();
+        memcpy(&raw, context.mem + (uint8_t)KICKER_REG_COMMAND, sizeof(raw));
+        taskEXIT_CRITICAL();
+
+        if (raw._num1 == raw._num2) {
+            cmd = raw;
+            #if DEBUG
+            if (cmd._num1 == last._num1) {
+                printf("[KICKER] Continuing last command\n");
+            } else {
+                printf("[KICKER] New command\n");
+            }
+            #endif
+            last = raw;
+        } else {
+            #if DEBUG
+            printf("[KICKER] Command incomplete\n");
+            #endif
+            cmd = last;
+        }
+
         kicker_status_t ks;
         memcpy(&ks, context.mem + (uint8_t)KICKER_REG_STATUS, sizeof(ks));
 
@@ -299,7 +321,7 @@ void TaskKicker(void* pvParameters) {
         // Charge when allowed, needed, and safe
         if (!charging && charge_allowed && ks.voltage < HV_MAX - HV_MIN && t - last_charge > KICK_COOLDOWN_MS && t - last_kick > KICK_COOLDOWN_MS) {
             taskENTER_CRITICAL();
-            if (context.mem[(uint8_t)KickerReg::Error] == (uint8_t)KickerError::None) {
+            if (DISABLE_ERRORS || context.mem[(uint8_t)KickerReg::Error] == (uint8_t)KickerError::None) {
                 charging = true;
                 charge_start = t;
                 gpio_put(PIN_DCHG_DISABLE, 1);
@@ -601,14 +623,14 @@ void suicide_protocol() {
     gpio_put(PIN_CHIP_TRIG, 1);
 }
 
+// Call to trigger TaskERR and shutdown
 void error_handler(KickerError err) {
-    if (err == KickerError::None) return;
+    if (DISABLE_ERRORS || err == KickerError::None) return;
     const uint8_t reg = (uint8_t)KickerReg::Error;
 
     taskENTER_CRITICAL();
     uint8_t cur = context.mem[reg];
-    bool changed = cur == (uint8_t)KickerError::None ||
-        (err == KickerError::MajorOverVoltage && cur != (uint8_t)err);
+    bool changed = cur == (uint8_t)KickerError::None || (err == KickerError::MajorOverVoltage && cur != (uint8_t)err);
     if (changed) {
         context.mem[reg] = (uint8_t)err;
         gpio_put(PIN_CHARGE_EN, 0);

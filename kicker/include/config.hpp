@@ -1,6 +1,7 @@
 #pragma once
 
 #define DEBUG 0
+#define DISABLE_ERRORS 0
 
 #define BB_TASK_FREQUENCY_MS 1000 / 100 // 100Hz
 #define HV_TASK_FREQUENCY_MS 1000 / 100 // 100Hz

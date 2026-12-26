@@ -26,11 +26,13 @@ enum class KickerError : uint8_t {
 };
 
 struct __attribute__((packed)) kicker_command_t {
+    uint8_t _num1;
     ShootMode sm;
     TriggerMode tm;
     uint8_t kick_str;
     ChargeAllowed charge;
     uint8_t watchdog;
+    uint8_t _num2;
 };
 
 struct __attribute__((packed)) kicker_status_t {
@@ -43,17 +45,21 @@ struct __attribute__((packed)) kicker_status_t {
 enum class KickerReg : uint8_t {
     // Who am I verification register R
     WhoAmI = 0x00,
+    // Complete command check, increment with each new command R/W
+    CheckNum1 = 0x01,
     // Shoot Mode R/W (0 = Chip | 1 = Kick)
-    ShootMode = 0x01,
+    ShootMode = 0x02,
     // Trigger Mode R/W (0 = Disabled | 1 = Breakbeam | 2 = Immediate)
     // Setting a trigger mode will cause the kicker to attempt to kick, setting it to disabled on success
-    TriggerMode = 0x02,
+    TriggerMode = 0x03,
     // Kick Strength R/W (0 - 15)
-    KickStrength = 0x03,
+    KickStrength = 0x04,
     // Charge Allowed R/W (0 = No Charge | 1 = Charge Allowed)
-    ChargeAllowed = 0x4,
+    ChargeAllowed = 0x05,
     // Heart beat reg for watchdog reset W
     Watchdog = 0x06,
+    // Copy of CheckNum1 to confirm full message read R/W
+    CheckNum2 = 0x07,
     // Charge voltage R 
     Voltage = 0x10,
     // Ball sensed R (0 = None | 1 = Breakbeam Broken)
@@ -67,4 +73,4 @@ enum class KickerReg : uint8_t {
 // Read a full kicker_status_t from this reg to get all info at once R
 #define KICKER_REG_STATUS KickerReg::Voltage
 // By writing a full kicker_command_t to this reg it will update all values at once W
-#define KICKER_REG_COMMAND KickerReg::ShootMode
+#define KICKER_REG_COMMAND KickerReg::CheckNum1
