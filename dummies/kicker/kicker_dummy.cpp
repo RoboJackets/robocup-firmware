@@ -9,8 +9,8 @@
 
 #define I2C_MEM_SIZE 128
 
-#define PIN_CTRL_SDA 0
-#define PIN_CTRL_SCL 1
+#define PIN_CTRL_SDA 12
+#define PIN_CTRL_SCL 13
 #define CTRL_I2C i2c0
 #define CTRL_I2C_FREQ 400 * 1000
 
@@ -69,9 +69,9 @@ int main()
     gpio_set_function(PIN_CTRL_SCL, GPIO_FUNC_I2C);
     gpio_pull_up(PIN_CTRL_SCL);
 
-    context.mem[KICKER_REG_WHO_AM_I] = KICKER_WHO_AM_I;
+    context.mem[(uint8_t)KickerReg::WhoAmI] = KICKER_WHO_AM_I;
     kicker_status_t status = {(uint8_t)100, BallSense::Triggered, KickerError::None};
-    memcpy(context.mem + KICKER_REG_STATUS, &status, sizeof(status));
+    memcpy(context.mem + (uint8_t)KICKER_REG_STATUS, &status, sizeof(status));
 
     i2c_init(CTRL_I2C, CTRL_I2C_FREQ);
     i2c_slave_init(CTRL_I2C, KICKER_I2C_ADDRESS, &i2c_slave_handler);
@@ -82,9 +82,9 @@ int main()
     while (true) {
         uint32_t t = to_ms_since_boot(get_absolute_time());
         kicker_command_t cmd;
-        memcpy(&cmd, context.mem + KICKER_REG_COMMAND, sizeof(cmd));
+        memcpy(&cmd, context.mem + (uint8_t)KICKER_REG_COMMAND, sizeof(cmd));
         if (cmd.watchdog == KICKER_WHO_AM_I) {
-            context.mem[KICKER_REG_WATCHDOG] = 0;
+            context.mem[(uint8_t)KickerReg::Watchdog] = 0;
             watchdog_time = t;
 
             printf("SM: %s | TM: %s | Kick Str: %d | Charge Allowed?: %d\n", shootmode_to_str(cmd.sm), triggermode_to_str(cmd.tm), cmd.kick_str, (uint8_t)cmd.charge);
