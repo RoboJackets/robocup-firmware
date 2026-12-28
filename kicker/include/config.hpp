@@ -6,7 +6,7 @@
 #define DISABLE_ERRORS 0
 
 #define BB_TASK_FREQUENCY_MS 1000 / 100 // 100Hz
-#define HV_TASK_FREQUENCY_MS 1000 / 100 // 100Hz
+#define HV_TASK_FREQUENCY_MS 1000 / 40 // 40Hz (Changing this requires changing hv hist logic)
 #define WD_TASK_FREQUENCY_MS 1000 / 10 // 10Hz
 #define BTN_TASK_FREQUENCY_MS 1000 / 5 // 5Hz
 #define Kicker_TASK_FREQUENCY_MS 1000 / 50 // 50Hz
@@ -64,7 +64,14 @@
 // Maximum time to charge caps before assuming issue
 #define CHARGE_TIMEOUT_MS 20000
 // Minimum drop in voltage from a kick
-#define MIN_VOLT_DROP 5
+#define MIN_VOLT_DROP 2
+// Time till check allowed for no charge
+#define NO_CHARGE_TIMEOUT_MS 500
+// Time till check allowed for continuous charging
+#define CONT_CHARGE_TIMEOUT_MS 500
+// Time till check allowed for continuous discharging
+#define CONT_DCHG_TIMEOUT_MS 600
+
 
 /* Enables for specific errors */
 

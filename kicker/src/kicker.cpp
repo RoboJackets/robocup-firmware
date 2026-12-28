@@ -6,6 +6,9 @@ SemaphoreHandle_t adc_lock;
 TaskHandle_t kick_task = NULL;
 TaskHandle_t err_task = NULL;
 
+// HV value from 500ms ago
+volatile uint8_t hv_old = 0;
+
 // I2C register information
 struct i2c_mem_t {
     uint8_t mem[I2C_MEM_SIZE];
@@ -127,7 +130,7 @@ void TaskBB(void* pvParameters) {
     for (;;) {
         int16_t bb_off = read_bb();
         gpio_put(PIN_BB_TRIG, 1);
-        vTaskDelay(pdMS_TO_TICKS(1));
+        vTaskDelay(pdMS_TO_TICKS(2));
 
         int16_t bb_on = read_bb();
         gpio_put(PIN_BB_TRIG, 0);
@@ -167,9 +170,21 @@ void TaskHV(void* pvParameters) {
     uint16_t hv;
     bool hv_primed = false;
 
+    static uint16_t hv_hist[20];
+    static uint8_t hist_idx = 0;
+
     for (;;) {
         float hv_raw = read_hv() * HV_CONVERSION;
         hv = (hv_primed ? ((255 - KALPHA_HV) * hv + KALPHA_HV * (uint16_t)hv_raw) / 255 : (uint16_t)hv_raw);
+        if (!hv_primed) {
+            for (size_t i = 0; i < 20; i++) hv_hist[i] = hv;
+            hv_old = hv;
+        } else {
+            hv_old = hv_hist[hist_idx];
+            hv_hist[hist_idx] = hv;
+        }
+        hist_idx = (hist_idx + 1) % 20;
+        
         hv_primed = true;
         context.mem[(uint8_t)KickerReg::Voltage] = hv;
 
@@ -273,6 +288,8 @@ void TaskKicker(void* pvParameters) {
             printf("[KICKER] Command incomplete\n");
             #endif
             cmd = last;
+            cmd.tm = TriggerMode::Disabled;
+            cmd.charge = raw.charge;
         }
 
         kicker_status_t ks;
@@ -361,6 +378,18 @@ void TaskKicker(void* pvParameters) {
         // Error Checking
         if (E_CHARGE_TIMEOUT && charging && t - charge_start > CHARGE_TIMEOUT_MS) {
             error_handler(KickerError::ChargeTimeout);
+        }
+
+        if (E_NO_CHARGE && charging && t - charge_start > NO_CHARGE_TIMEOUT_MS && ks.voltage < 170 && (int16_t)ks.voltage - (int16_t)hv_old < 2) {
+            error_handler(KickerError::NoCharge);
+        }
+
+        if (E_CONTINUOUS_CHARGING && !charging && t - last_charge > CONT_CHARGE_TIMEOUT_MS && t - last_kick > (CONT_CHARGE_TIMEOUT_MS * 2) && (int16_t)ks.voltage - (int16_t)hv_old > 2) {
+            error_handler(KickerError::ContinuousCharging);
+        }
+
+        if (E_CONTINUOUS_DISCHARGING && t - last_kick > CONT_DCHG_TIMEOUT_MS && (int16_t)hv_old - (int16_t)ks.voltage > 3) {
+            error_handler(KickerError::ContinuousDischarge);
         }
 
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
@@ -522,6 +551,7 @@ void kick(uint8_t str, ShootMode sm) {
     busy_wait_us(kick_time);
     gpio_put(PIN_CHIP_TRIG, 0);
     gpio_put(PIN_KICK_TRIG, 0);
+    gpio_put(PIN_DCHG_DISABLE, 1);
     taskEXIT_CRITICAL();
 
     // Clear kick command
