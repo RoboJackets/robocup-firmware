@@ -16,6 +16,7 @@
 #include "imu.hpp"
 #include "display.hpp"
 #include "leds.hpp"
+#include "power.hpp"
 
 #include "types.hpp"
 #include "config.hpp"
@@ -254,6 +255,25 @@ static void TaskKicker(void* pvParameters) {
 
         printf("[KICKER] Voltage: %d | Ball sensed?: %d | Error: %0x\n", kstatus.voltage, (uint8_t)kstatus.bs, (uint8_t)kstatus.error);
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
+    }
+}
+
+static void TaskPower(void* pvParameters) {
+    while (power_link.begin() != 0) {
+        printf("POWER UART failed to initialize\n");
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+
+    uint32_t sent = 0;
+    uint32_t pongs = 0;
+    TickType_t last_ping = 0;
+    TickType_t last_print = 0;
+
+    for (;;) {
+        TickType_t now = xTaskGetTickCount();
+        // 1. every pdMS_TO_TICKS(100): send a PING, and sent++ if send() returns 0
+        // 2. if receive(pdMS_TO_TICKS(10)) is true and message()[2] is POWER_PONG: pongs++
+        // 3. every pdMS_TO_TICKS(1000): print sent and pongs
     }
 }
 
