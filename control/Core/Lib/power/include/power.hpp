@@ -4,13 +4,14 @@
 #include "usart.h"
 #include "FreeRTOS.h"
 #include "stream_buffer.h"
+#include "semphr.h"
 
 #define POWER_RX_BUFFER_SIZE 128
 #define POWER_UART_TIMEOUT_MS 10
 
 class PowerLink{
     public:
-        PowerLink(UART_HandleTypeDef* uart);
+        PowerLink(UART_HandleTypeDef* uart, SemaphoreHandle_t& uart_lock);
          int begin(void);                       // 0 on success, -1 on failure
         int send(void* msg, uint8_t msg_type);  // 0 on success, -1 on failure
         bool receive(TickType_t wait);          // true when a full message is ready
@@ -23,4 +24,5 @@ class PowerLink{
         POWER_PARSER _parser;
         uint8_t _rx_byte;
         uint8_t _seq;
+        SemaphoreHandle_t& _lock;
 };

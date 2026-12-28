@@ -1,6 +1,6 @@
 #include "power.hpp"
 
-PowerLink::PowerLink (UART_HandleTypeDef* uart){
+PowerLink::PowerLink (UART_HandleTypeDef* uart, SemaphoreHandle_t& uart_lock) : _lock(uart_lock) {
     _uart = uart;
     _rx_stream = NULL;
     _rx_byte = 0;
@@ -8,27 +8,32 @@ PowerLink::PowerLink (UART_HandleTypeDef* uart){
     power_parser_reset(&_parser);
 }
 
-int PowerLink::begin(void){
-    _rx_stream = xStreamBufferCreate(POWER_RX_BUFFER_SIZE, 1);
-    if(_rx_stream == NULL){
+int PowerLink::begin(void) {
+    if (_rx_stream == NULL) 
+        _rx_stream = xStreamBufferCreate(POWER_RX_BUFFER_SIZE, 1);
+    if (_lock == NULL || _rx_stream == NULL) 
         return -1;
-    }
-    if (HAL_UART_Receive_IT(_uart, &_rx_byte, 1) != HAL_OK){
+
+    if (HAL_UART_Receive_IT(_uart, &_rx_byte, 1) != HAL_OK) 
         return -1;
-    }
     return 0;
 }
 
-int PowerLink::send(void* msg, uint8_t msg_type){
+int PowerLink::send(void* msg, uint8_t msg_type) {
+    if (_lock == NULL) 
+        return -1;
+    if (xSemaphoreTake(_lock, pdMS_TO_TICKS(POWER_UART_TIMEOUT_MS)) != pdTRUE) 
+        return -1;
+
+    int result = -1;
     uint8_t len = power_msg_finish(msg, msg_type, _seq);
-    if (len == 0)
-        return -1;
-    int status = HAL_UART_Transmit(_uart, (uint8_t *) msg, (uint16_t) len, POWER_UART_TIMEOUT_MS);
-    _seq++;
-    if (status != HAL_OK){
-        return -1;
+    if (len != 0) {
+        if (HAL_UART_Transmit(_uart, (uint8_t *)msg, len, POWER_UART_TIMEOUT_MS) == HAL_OK) result = 0;
+        _seq++;
     }
-    return 0;
+
+    xSemaphoreGive(_lock);
+    return result;
 }
 
 bool PowerLink::receive(TickType_t wait) {
