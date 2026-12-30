@@ -24,10 +24,6 @@
 
 #include "spi_motors.hpp"
 
-/**
- * THIS IS A PLACEHOLDER FILE WHILE DRIVERS ARE WRITTEN AND TESTED!
- */
-
 // CCW from shaft side (facing shell)
 enum motor_phase_state_t phase_table_fwd[6][3] = {
     {MOTOR_PHASE_FLOAT, MOTOR_PHASE_LOW, MOTOR_PHASE_HIGH}, // 0:   C+ B-
@@ -79,7 +75,7 @@ static volatile motor_direction_t motor_direction = MOTOR_FWD;
 static volatile bool motor_coast = true;
 
 extern "C" void app_main(void) {
-    // initialize I2C peripheral
+// initialize I2C peripheral
 
   enum boardtype board_type = get_board_type();
   if (board_type == BOARD_TYPE_UNKNOWN) {
