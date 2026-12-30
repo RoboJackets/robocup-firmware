@@ -4,3 +4,12 @@
 [submodule "control/Core/Lib/u8g2"]
 	path = control/Core/Lib/u8g2
 	url = https://github.com/olikraus/u8g2.git
+[submodule "expansions/speaker/lib/FreeRTOS-Kernel"]
+	path = expansions/speaker/lib/FreeRTOS-Kernel
+	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
+[submodule "expansions/speaker/lib/u8g2"]
+	path = expansions/speaker/lib/u8g2
+	url = https://github.com/olikraus/u8g2.git
+[submodule "expansions/speaker/lib/no_os_fatfs"]
+	path = expansions/speaker/lib/no_os_fatfs
+	url = https://github.com/carlk3/no-OS-FatFs-SD-SDIO-SPI-RPi-Pico

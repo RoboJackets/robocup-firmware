@@ -1,0 +1,4 @@
+.venv/
+*.wav
+*.eye
+*.exe
