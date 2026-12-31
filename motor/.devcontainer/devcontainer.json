@@ -1,0 +1,26 @@
+{
+  "name": "STM32 Dev",
+  "build": {
+    "dockerfile": "Containerfile"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "stmicroelectronics.stm32-vscode-extension",
+        "ms-vscode.vscode-serial-monitor",
+        "maattdd.gitles",
+        "ms-python.python",
+        "ms-python.vscode-python-envs",
+        "ms-python.vscode-pylance"
+      ]
+    }
+  },
+  "remoteUser": "root",
+  "runArgs": [
+    "--privileged",
+    "--group-add=keep-groups"
+  ],
+  "mounts": [
+    "source=/dev,target=/dev,type=bind"
+  ]
+}
