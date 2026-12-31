@@ -39,6 +39,7 @@ pico_sdk_init()
 add_subdirectory(lib/u8g2)
 add_subdirectory(lib/u8g2_pico)
 add_subdirectory(lib/no_os_fatfs/src fatfs_build)
+add_subdirectory(lib/i2s_audio)
 
 # Add executable. Default name is the project name, version 0.1
 
@@ -53,7 +54,12 @@ pico_set_program_version(speaker "0.1")
 pico_enable_stdio_uart(speaker 0)
 pico_enable_stdio_usb(speaker 1)
 
-target_include_directories(FreeRTOS-Kernel INTERFACE ${CMAKE_CURRENT_LIST_DIR}/src)
+add_subdirectory(
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../common
+    ${CMAKE_CURRENT_BINARY_DIR}/common
+)
+
+target_include_directories(FreeRTOS-Kernel INTERFACE ${CMAKE_CURRENT_LIST_DIR}/include)
 
 # Add the standard library to the build
 target_link_libraries(speaker
@@ -63,6 +69,8 @@ target_link_libraries(speaker
         u8g2
         u8g2_pico
         no-OS-FatFS-SD-SDIO-SPI-RPi-Pico
+        i2s_audio
+        common
 )
 
 # Add the standard include files to the build

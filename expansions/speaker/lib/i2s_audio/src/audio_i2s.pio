@@ -1,0 +1,20 @@
+.program audio_i2s
+.side_set 2
+
+; Side-set bit 0 = BCLK, bit 1 = LRCLK
+; 16-bit stereo packed as 32-bit word: [Left 16-bit | Right 16-bit]
+
+                    ;        /--- LRCLK
+                    ;        |/-- BCLK
+bitloop1:
+    out pins, 1       side 0b10 [1]
+    jmp x-- bitloop1  side 0b11 [1]
+    out pins, 1       side 0b00 [1]
+    set x, 14         side 0b01 [1]
+
+bitloop0:
+    out pins, 1       side 0b00 [1]
+    jmp x-- bitloop0  side 0b01 [1]
+    out pins, 1       side 0b10 [1]
+public entry_point:
+    set x, 14         side 0b11 [1]

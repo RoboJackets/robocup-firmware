@@ -18,7 +18,7 @@ target_sources(common INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/protocols/uart_power.h
     ${CMAKE_CURRENT_SOURCE_DIR}/protocols/i2c_kicker.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/protocols/spi_motors.hpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/protocols/i2c_speaker.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/protocols/i2c_speaker.hpp
 )
 
 target_sources(common PUBLIC
