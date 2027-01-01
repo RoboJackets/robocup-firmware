@@ -7,6 +7,13 @@ struct i2c_mem_t {
     bool mem_address_written;
 } context;
 
+struct btn_t {
+    // True if pressed (must set false to consume)
+    volatile bool pressed = false;
+    // Last press event time stamp (ms)
+    volatile uint32_t last_pressed = 0;
+} btn1, btn2;
+
 SemaphoreHandle_t sd_mutex;
 
 static I2S_Player i2sp(PIN_DIN, PIN_BCLK);
@@ -49,6 +56,23 @@ void __isr i2c_slave_handler(i2c_inst_t *i2c, i2c_slave_event_t event) {
 
         default:
             break;
+    }
+}
+
+// Button ISR
+void __isr gpio_callback(uint gpio, uint32_t events) {
+    uint32_t t = to_ms_since_boot(get_absolute_time());
+    if (gpio == PIN_BTN1 && (events & GPIO_IRQ_EDGE_FALL)) {
+        if (t - btn1.last_pressed > BTN_DEBOUNCE_MS) {
+            btn1.last_pressed = t;
+            btn1.pressed = true;
+        }
+    }
+    if (gpio == PIN_BTN2 && (events & GPIO_IRQ_EDGE_FALL)) {
+        if (t - btn2.last_pressed > BTN_DEBOUNCE_MS) {
+            btn2.last_pressed = t;
+            btn2.pressed = true;
+        }
     }
 }
 
@@ -174,6 +198,65 @@ void TaskEYES(void* pvParameters) {
     }
 }
 
+void TaskBTNS(void* pvParameters) {
+    uint16_t track_idx = 0;
+    uint16_t anim_idx = 0;
+    uint8_t mode = 0;
+
+    for (;;) {
+        if (btn1.pressed && btn2.pressed) {
+            btn1.pressed = false;
+            btn2.pressed = false;
+            uint8_t new_mode = (mode + 1) % 3;
+            if (DEBUG) printf("[BTNS] Both pressed (Mode %d -> %d)\n", mode, new_mode);
+            mode = new_mode;
+        }
+        if (btn1.pressed) {
+            btn1.pressed = false;
+            switch (mode) {
+                case 0:
+                    track_idx++;
+                    reg_write16(SPK_REG_TRACK, track_idx);
+                    if (DEBUG) printf("[BTNS] 1 Pressed (Track %d -> %d)\n", track_idx - 1, track_idx);
+                    break;
+                case 1:
+                    anim_idx++;
+                    reg_write16(SPK_REG_ANIM, anim_idx);
+                    if (DEBUG) printf("[BTNS] 1 Pressed (Anim %d -> %d)\n", anim_idx - 1, anim_idx);
+                    break;
+                case 2:
+                    uint8_t vol = context.mem[SPK_REG_VOLUME];
+                    uint8_t new_vol = (vol < MAX_VOLUME ? vol + 1 : MAX_VOLUME);
+                    context.mem[SPK_REG_VOLUME] = new_vol;
+                    if (DEBUG) printf("[BTNS] 1 Pressed (Vol %d -> %d)\n", vol, new_vol);
+                    break;
+            }
+        }
+        if (btn2.pressed) {
+            btn2.pressed = false;
+            switch (mode) {
+                case 0:
+                    track_idx--;
+                    reg_write16(SPK_REG_TRACK, track_idx);
+                    if (DEBUG) printf("[BTNS] 2 Pressed (Track %d -> %d)\n", track_idx + 1, track_idx);
+                    break;
+                case 1:
+                    anim_idx--;
+                    reg_write16(SPK_REG_ANIM, anim_idx);
+                    if (DEBUG) printf("[BTNS] 2 Pressed (Anim %d -> %d)\n", anim_idx + 1, anim_idx);
+                    break;
+                case 2:
+                    uint8_t vol = context.mem[SPK_REG_VOLUME];
+                    uint8_t new_vol = (vol > 0 ? vol - 1 : 0);
+                    context.mem[SPK_REG_VOLUME] = new_vol;
+                    if (DEBUG) printf("[BTNS] 2 Pressed (Vol %d -> %d)\n", vol, new_vol);
+                    break;
+            }
+        }
+        vTaskDelay(pdMS_TO_TICKS(300));
+    }
+}
+
 void speaker_init() {
     stdio_init_all();
     if (DEBUG) sleep_ms(5000);
@@ -239,6 +322,26 @@ void speaker_init() {
     if (DEBUG) printf("[INIT] Eyes Ready\n");
     /* End Eyes Initialization */
 
+    /* Initialize Speakers */
+    gpio_init(PIN_SHUTDOWN);
+    gpio_set_dir(PIN_SHUTDOWN, GPIO_OUT);
+    gpio_put(PIN_SHUTDOWN, 0);
+    /* End Initialize Speakers*/
+
+    /* Initialize GP Buttons */
+    gpio_init(PIN_BTN1);
+    gpio_set_dir(PIN_BTN1, GPIO_IN);
+    gpio_pull_up(PIN_BTN1);
+    gpio_set_irq_enabled_with_callback(PIN_BTN1, GPIO_IRQ_EDGE_FALL, true, &gpio_callback);
+
+    gpio_init(PIN_BTN2);
+    gpio_set_dir(PIN_BTN2, GPIO_IN);
+    gpio_pull_up(PIN_BTN2);
+    gpio_set_irq_enabled_with_callback(PIN_BTN2, GPIO_IRQ_EDGE_FALL, true, &gpio_callback);
+    if (DEBUG) printf("[INIT] Buttons Ready\n");
+    /* End Initialize GP BUttons */
+
+
     /* SD Card Initialization */
     sd_mutex = xSemaphoreCreateMutex();
 
@@ -261,6 +364,7 @@ int main() {
 
     xTaskCreateAffinitySet(TaskEYES, "TaskEYES", 1024, NULL, 1, 1, NULL);
     xTaskCreateAffinitySet(TaskAUDIO, "TaskAUDIO", 4096, NULL, 1, 2, NULL);
+    xTaskCreateAffinitySet(TaskBTNS, "TaskBTNS", 1024, NULL, 2, 1, NULL);
 
     vTaskStartScheduler();
 
