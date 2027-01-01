@@ -1,0 +1,14 @@
+FROM docker.io/library/debian:trixie-slim
+
+# Install needed packages
+RUN apt update \
+    && apt install -y curl unzip usbutils stlink-tools gcc-arm-none-eabi git ninja-build python3 python3-venv python3-pip dfu-util \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install STM32 Cube CLI
+RUN curl -fsSL https://developer.st.com/bundles/install/install.sh | bash -
+ENV PATH="/root/.local/stm32cube/bin:${PATH}"
+
+# Install needed cube bundles
+RUN cube bundle install --yes stlink-upgrader stlink-server stlink-gdbserver st-arm-readobj st-arm-dwarfdump st-arm-clangd rtos-proxy programmer pack-manager-snapshot pack-manager node ninja ide-project-creator gnu-gdb-for-stm32 cube-code-manifest cube-code-doc cube-cmsis-scanner cortex-svd cmake adoptium-jre gnu-tools-for-stm32-15_3_1-description gnu-tools-for-stm32
