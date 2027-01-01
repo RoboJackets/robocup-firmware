@@ -12,7 +12,7 @@
 #include <stdio.h>
 
 void core0_main() {
-  uint64_t last_ping = 0;
+  //uint64_t last_ping = 0;
   uint64_t last_print = 0;
   uint32_t recieved = 0;
   uint32_t sent = 0;
