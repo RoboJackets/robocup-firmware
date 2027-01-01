@@ -45,6 +45,7 @@ static MotorController motors[5] = {
 static Kicker kicker(&hi2c1, KICKER_I2C_ADDRESS << 1);
 
 static IMU imu(&hi2c4, IMU_DEFAULT_ADDRESS << 1);
+volatile bool imu_shock = false;
 
 static Speaker speaker(&hi2c2, SPK_I2C_ADDRESS << 1);
 
@@ -86,9 +87,7 @@ static void TaskSpeaker(void* pvParameters) {
     const TickType_t xFrequency = pdMS_TO_TICKS(SPEAKER_TASK_FREQUENCY_MS);
     TickType_t xLastWakeTime = xTaskGetTickCount();
 
-    uint16_t curr_track = 0;
-    uint16_t curr_anim = 0;
-    uint8_t curr_vol = 10;
+    uint8_t curr_vol = 15;
 
     while (speaker.begin() != 0) {
         printf("[SPEAKER] Awaiting speaker startup\n");
@@ -97,6 +96,12 @@ static void TaskSpeaker(void* pvParameters) {
     speaker.set_volume(curr_vol);
 
     for (;;) {
+
+        if (imu_shock) {
+            imu_shock = false;
+            uint16_t hit_track = (rand() % 6) + 30;
+            speaker.play_track(hit_track);
+        }
 
         xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
@@ -108,17 +113,19 @@ static void TaskStatus(void* pvParameters) {
 
     printf("[STATUS] Team: %s | ID: %d\n", team_to_str(status.team), status.id);
 
-    while (imu.begin(IMUGFS::FS1, IMUGOPMode::HP, IMUGODR::ODR3, IMUAFS::FS1, IMUAOPMode::HP, IMUAODR::ODR4) != 0) {
+    while (imu.begin(IMUGFS::FS1, IMUGOPMode::HP, IMUGODR::ODR3, IMUAFS::FS3, IMUAOPMode::HP, IMUAODR::ODR9) != 0) {
         printf("[STATUS] IMU failed to initialize\n");
         vTaskDelay(pdMS_TO_TICKS(500));
     }
     // IMU power-on time
     vTaskDelay(pdMS_TO_TICKS(50));
+    imu.enable_shock_int(2.0f);
     printf("[STATUS] IMU successfully initialized\n");
 
     static imu_gyro_t g;
     static imu_acc_t a;
     static float t;
+    static uint32_t last_shock = HAL_GetTick();
 
     for (;;) {
         if (imu.get_gyro(&g) != 0) {
@@ -137,6 +144,15 @@ static void TaskStatus(void* pvParameters) {
             printf("[STATUS] IMU error\n");
         } else {
             printf("[STATUS] Temp: %.2f (C)\n", t);
+        }
+
+        uint8_t axis = 0;
+        if (imu.read_shock(&axis) == 0 && axis) {
+            printf("[STATUS] Shock Detected!\n");
+            imu_shock = true;
+            last_shock = HAL_GetTick();
+        } else if (HAL_GetTick() - last_shock > IMU_SHOCK_TIMEOUT_MS) {
+            imu_shock = false;
         }
         
         xTaskDelayUntil(&xLastWakeTime, xFrequency);

@@ -94,6 +94,28 @@ int IMU::get_temp(float* t) {
     return 0;
 }
 
+int IMU::enable_shock_int(float threshold_g) {
+    int ths = (int)(threshold_g / 0.125f);
+    if (ths < 1) ths = 1;
+    if (ths > 63) ths = 63;
+
+    // 125 mg per LSB; 0x04 keeps the default inactivity ODR
+    if (write_reg(IMU_REG_INACTIVITY_DUR, 0x44) != 0) return -1;
+    if (write_reg(IMU_REG_WAKE_UP_THS, (uint8_t)ths) != 0) return -1;
+    if (write_reg(IMU_REG_WAKE_UP_DUR, 0x00) != 0) return -1; // no minimum duration
+    if (write_reg(IMU_REG_TAP_CFG0, 0x01) != 0) return -1; // latch the interrupt
+    if (write_reg(IMU_REG_MD1_CFG, 0x20) != 0) return -1; // wake-up -> INT1
+    if (write_reg(IMU_REG_FUNCTIONS_ENABLE, 0x80) != 0) return -1; // enable interrupts
+    return 0;
+}
+
+int IMU::read_shock(uint8_t* axes) {
+    uint8_t src;
+    if (read_reg(IMU_REG_WAKE_UP_SRC, &src) != 0) return -1; // also clears the latch
+    *axes = (src & 0x08) ? (src & 0x07) : 0;
+    return 0;
+}
+
 int IMU::write_reg(uint8_t reg, uint8_t data) {
     if (HAL_I2C_Mem_Write(_i2c, _addr, reg, I2C_MEMADD_SIZE_8BIT, &data, sizeof(data), IMU_I2C_TIMEOUT_MS) != HAL_OK) return -1;
     return 0;

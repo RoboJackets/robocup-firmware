@@ -34,6 +34,13 @@
 #define IMU_REG_AY_H 0x2B
 #define IMU_REG_AZ_L 0x2C
 #define IMU_REG_AZ_H 0x2D
+#define IMU_REG_WAKE_UP_SRC 0x45
+#define IMU_REG_FUNCTIONS_ENABLE 0x50
+#define IMU_REG_INACTIVITY_DUR 0x54
+#define IMU_REG_TAP_CFG0 0x56
+#define IMU_REG_WAKE_UP_THS 0x5B
+#define IMU_REG_WAKE_UP_DUR 0x5C
+#define IMU_REG_MD1_CFG 0x5E
 
 
 #define IMU_INT1_CNT_BDR (1 << 6)
@@ -212,6 +219,24 @@ public:
      * @return 0 on success, -1 on failure
      */
     int get_temp(float* t);
+
+    /**
+     * Enables an interrupt to be triggered on shock
+     * 
+     * @param trig_g gyro reading to trigger on (0.125 - 7.875 g)
+     * 
+     * @return 0 on success, -1 on failure
+     */
+    int enable_shock_int(float trig_g);
+
+    /**
+     * Reads and clears the shock interrupt
+     * 
+     * @param axes shock direction (X=4, Y=2, Z=1, 0=no shock)
+     * 
+     * @return 0 on success, -1 on failure
+     */
+    int read_shock(uint8_t* axes);
 private:
     int write_reg(uint8_t reg, uint8_t data);
     int read_reg(uint8_t reg, uint8_t* data);
