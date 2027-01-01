@@ -22,7 +22,7 @@ BIN="${ELF%.elf}.bin"
 
 # 1. Build
 echo "==> Building firmware (${BUILD_DIR})"
-cube-cmake --build "${BUILD_DIR}"
+cube cmake --build "${BUILD_DIR}"
 
 if [[ ! -f "${ELF}" ]]; then
     echo "error: build did not produce ${ELF}" >&2
