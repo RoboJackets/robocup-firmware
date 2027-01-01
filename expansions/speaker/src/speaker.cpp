@@ -175,6 +175,8 @@ void TaskEYES(void* pvParameters) {
         }
 
         if (!loaded) {
+            u8g2_ClearDisplay(&leye);
+            u8g2_ClearDisplay(&reye);
             vTaskDelay(pdMS_TO_TICKS(10));
             continue;
         }
@@ -280,6 +282,8 @@ void speaker_init() {
     memset(&context, 0, sizeof(context));
     context.mem[(uint8_t)SpeakerReg::WhoAmI] = SPK_WHO_AM_I;
     context.mem[(uint8_t)SpeakerReg::Volume] = DEFAULT_VOLUME;
+    reg_write16((uint8_t)SpeakerReg::Track, SPK_STOP);
+    reg_write16((uint8_t)SpeakerReg::Animation, SPK_STOP);
 
     i2c_init(CTRL_I2C, I2C_CTRL_FREQ_HZ);
     i2c_slave_init(CTRL_I2C, SPK_I2C_ADDRESS, &i2c_slave_handler);

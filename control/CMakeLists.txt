@@ -53,6 +53,7 @@ add_subdirectory(Core/Lib/imu)
 add_subdirectory(Core/Lib/u8g2)
 add_subdirectory(Core/Lib/display)
 add_subdirectory(Core/Lib/leds)
+add_subdirectory(Core/Lib/speaker)
 
 add_subdirectory(
     ${CMAKE_CURRENT_SOURCE_DIR}/../common
@@ -100,6 +101,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     u8g2
     display
     leds
+    speaker
 )
 
 target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -u _printf_float)

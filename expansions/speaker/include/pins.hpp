@@ -13,8 +13,8 @@
 #define PIN_SD_DI 3
 
 /* I2C Control */
-#define PIN_CTRL_SDA 0
-#define PIN_CTRL_SCL 1
+#define PIN_CTRL_SDA 8
+#define PIN_CTRL_SCL 9
 #define CTRL_I2C i2c0
 
 /* General Purpose Buttons */

@@ -8,6 +8,8 @@
 #define SPK_WHO_AM_I 0x88
 // Stops audio/animation playback when sent to the corresponding reg
 #define SPK_STOP (uint16_t)0xFFFF
+// Maximum allowed volume
+#define SPK_MAX_VOLUME 20
 
 /* I2C Register Layout */
 enum class SpeakerReg : uint8_t {

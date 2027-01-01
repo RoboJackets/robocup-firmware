@@ -16,6 +16,7 @@
 #include "imu.hpp"
 #include "display.hpp"
 #include "leds.hpp"
+#include "speaker.hpp"
 
 #include "types.hpp"
 #include "config.hpp"
@@ -44,6 +45,8 @@ static MotorController motors[5] = {
 static Kicker kicker(&hi2c1, KICKER_I2C_ADDRESS << 1);
 
 static IMU imu(&hi2c4, IMU_DEFAULT_ADDRESS << 1);
+
+static Speaker speaker(&hi2c2, SPK_I2C_ADDRESS << 1);
 
 static struct btn_t {
     volatile bool pressed = false;
@@ -76,6 +79,26 @@ static void TaskTEST(void* pvParameters) {
     for (;;) {
         printf("Count: %lu\n", count++);
         vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
+
+static void TaskSpeaker(void* pvParameters) {
+    const TickType_t xFrequency = pdMS_TO_TICKS(SPEAKER_TASK_FREQUENCY_MS);
+    TickType_t xLastWakeTime = xTaskGetTickCount();
+
+    uint16_t curr_track = 0;
+    uint16_t curr_anim = 0;
+    uint8_t curr_vol = 10;
+
+    while (speaker.begin() != 0) {
+        printf("[SPEAKER] Awaiting speaker startup\n");
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+    speaker.set_volume(curr_vol);
+
+    for (;;) {
+
+        xTaskDelayUntil(&xLastWakeTime, xFrequency);
     }
 }
 
@@ -296,6 +319,11 @@ extern "C" void control_init(void) {
     /* Display Initialization */
     xTaskCreate(TaskDisplay, "TaskDisplay", 512, NULL, tskIDLE_PRIORITY + 1, NULL);
     /* End Display Initialization */
+
+    /* Speaker Initialization */
+    MX_I2C2_Init();
+    xTaskCreate(TaskSpeaker, "TaskSpeaker", 512, NULL, tskIDLE_PRIORITY + 1, NULL);
+    /* End Speaker Initialization */
 
     // Temp demo task
     xTaskCreate(TaskTEST, "TaskTEST", 512, NULL, tskIDLE_PRIORITY + 0, NULL);
