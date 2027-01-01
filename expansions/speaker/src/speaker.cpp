@@ -9,6 +9,12 @@ struct i2c_mem_t {
 
 SemaphoreHandle_t sd_mutex;
 
+static I2S_Player i2sp(PIN_DIN, PIN_BCLK);
+static EYE_Player ep;
+
+static u8g2_t leye;
+static u8g2_t reye;
+
 static inline uint16_t reg_read16(uint8_t reg) {
     return *(volatile uint16_t*) &(context.mem[reg]);
 }
@@ -17,22 +23,49 @@ static inline void reg_write16(uint8_t reg, uint16_t data) {
     *(volatile uint16_t*) &context.mem[reg] = data;
 }
 
-static I2S_Player player(PIN_DIN, PIN_BCLK);
+// I2C Slave ISR
+void __isr i2c_slave_handler(i2c_inst_t *i2c, i2c_slave_event_t event) {
+    switch (event) {
+        case I2C_SLAVE_RECEIVE: // Master has written data to the Pico
+            if (!context.mem_address_written) {
+                // First byte sets the target register/memory address
+                context.mem_address = i2c_read_byte_raw(i2c) % I2C_MEM_SIZE;
+                context.mem_address_written = true;
+            } else {
+                // Subsequent bytes write into memory and auto-increment
+                context.mem[context.mem_address] = i2c_read_byte_raw(i2c);
+                context.mem_address = (context.mem_address + 1) % I2C_MEM_SIZE;
+            }
+            break;
+
+        case I2C_SLAVE_REQUEST: // Master is requesting data from the Pico
+            i2c_write_byte_raw(i2c, context.mem[context.mem_address]);
+            context.mem_address = (context.mem_address + 1) % I2C_MEM_SIZE;
+            break;
+
+        case I2C_SLAVE_FINISH: // Master sent a STOP or repeated START condition
+            context.mem_address_written = false;
+            break;
+
+        default:
+            break;
+    }
+}
 
 void TaskAUDIO(void* pvParameters) {
     uint16_t last_track = SPK_STOP;
     bool loaded = false;
 
-    player.begin();
+    i2sp.begin();
 
     for (;;) {
         uint16_t new_track = reg_read16(SPK_REG_TRACK);
 
         if (new_track != last_track) {
             if (loaded) {
-                player.flush();
+                i2sp.flush();
                 xSemaphoreTake(sd_mutex, portMAX_DELAY);
-                player.close();
+                i2sp.close();
                 xSemaphoreGive(sd_mutex);
                 loaded = false;
             }
@@ -45,7 +78,7 @@ void TaskAUDIO(void* pvParameters) {
             if (DEBUG) printf("[AUDIO] Attempting to load %s\n", audio_path);
 
             xSemaphoreTake(sd_mutex, portMAX_DELAY);
-            int r = player.load(audio_path);
+            int r = i2sp.load(audio_path);
             xSemaphoreGive(sd_mutex);
 
             loaded = r == 0;
@@ -59,33 +92,154 @@ void TaskAUDIO(void* pvParameters) {
             continue;
         }
 
-        player.set_volume(context.mem[SPK_REG_VOLUME]);
+        i2sp.set_volume(context.mem[SPK_REG_VOLUME]);
 
         xSemaphoreTake(sd_mutex, portMAX_DELAY);
-        int status = player.play();
+        int status = i2sp.play();
         xSemaphoreGive(sd_mutex);
 
         if (status != 0) {
             if (DEBUG) printf(status < 0 ? "[AUDIO] Audio Play Error!\n" : "[AUDIO] Track %d complete!", last_track);
-            player.flush();
+            i2sp.flush();
             xSemaphoreTake(sd_mutex, portMAX_DELAY);
-            player.close();
+            i2sp.close();
             xSemaphoreGive(sd_mutex);
             loaded = false;
             reg_write16(SPK_REG_TRACK, SPK_STOP);
             continue;
         }
 
-        if (!player.need_servicing()) vTaskDelay(pdMS_TO_TICKS(2));
+        if (!i2sp.need_servicing()) vTaskDelay(pdMS_TO_TICKS(2));
+    }
+}
+
+void TaskEYES(void* pvParameters) {
+    uint16_t last_anim = SPK_STOP;
+    bool loaded = false;
+    TickType_t last_wake = xTaskGetTickCount();
+
+    for (;;) {
+        uint16_t new_anim = reg_read16(SPK_REG_ANIM);
+
+        if (new_anim != last_anim) {
+            if (loaded) {
+                xSemaphoreTake(sd_mutex, portMAX_DELAY);
+                ep.close();
+                xSemaphoreGive(sd_mutex);
+                loaded = false;
+            }
+            last_anim = new_anim;
+
+            if (last_anim == SPK_STOP) continue;
+
+            char anim_path[64];
+            snprintf(anim_path, sizeof(anim_path), "%s%d%s", ANIM_PATH_START, new_anim, ANIM_PATH_END);
+            if (DEBUG) printf("[EYES] Attempting to load %s\n", anim_path);
+
+            xSemaphoreTake(sd_mutex, portMAX_DELAY);
+            int r = ep.load(anim_path);
+            xSemaphoreGive(sd_mutex);
+
+            loaded = r == 0;
+
+            if (DEBUG && !loaded) printf("[EYES] Failed to open (%d): %s\n", r, anim_path);
+            if (DEBUG && loaded) printf("[EYES] Successfully opened: %s\n", anim_path);
+        }
+
+        if (!loaded) {
+            vTaskDelay(pdMS_TO_TICKS(10));
+            continue;
+        }
+
+        xSemaphoreTake(sd_mutex, portMAX_DELAY);
+        int status = ep.step(u8g2_GetBufferPtr(&leye));
+        xSemaphoreGive(sd_mutex);
+
+        if (status != 0) {
+            if (DEBUG) printf("[EYES] Animation Play Error!\n");
+            xSemaphoreTake(sd_mutex, portMAX_DELAY);
+            ep.close();
+            xSemaphoreGive(sd_mutex);
+            loaded = false;
+            reg_write16(SPK_REG_ANIM, SPK_STOP);
+            continue;
+        }
+
+        u8g2_pico_send_buffer(&leye);
+        u8g2_pico_send_buffer(&reye);
+
+        TickType_t period = pdMS_TO_TICKS(ep.get_delay());
+        if (period == 0) period = 1;
+        vTaskDelayUntil(&last_wake, period);
     }
 }
 
 void speaker_init() {
     stdio_init_all();
-    sleep_ms(5000);
+    if (DEBUG) sleep_ms(5000);
+    if (DEBUG) printf ("Hello World!\n");
+    uint32_t t0 = to_ms_since_boot(get_absolute_time());
 
+    /* Initialize Control I2C */
+    gpio_init(PIN_CTRL_SDA);
+    gpio_set_function(PIN_CTRL_SDA, GPIO_FUNC_I2C);
+    gpio_pull_up(PIN_CTRL_SDA);
+
+    gpio_init(PIN_CTRL_SCL);
+    gpio_set_function(PIN_CTRL_SCL, GPIO_FUNC_I2C);
+    gpio_pull_up(PIN_CTRL_SCL);
+
+    // Clear I2C Space
     memset(&context, 0, sizeof(context));
+    context.mem[SPK_REG_WHO_AM_I] = SPK_WHO_AM_I;
+    context.mem[SPK_REG_VOLUME] = DEFAULT_VOLUME;
 
+    i2c_init(CTRL_I2C, I2C_CTRL_FREQ_HZ);
+    i2c_slave_init(CTRL_I2C, SPK_I2C_ADDRESS, &i2c_slave_handler);
+    if (DEBUG) printf("[INIT] Control I2C Ready\n");
+    /* End Initialize Control I2C */
+
+    /* Initialize Eyes */
+    gpio_init(PIN_EYES_SDA);
+    gpio_set_function(PIN_EYES_SDA, GPIO_FUNC_I2C);
+    gpio_pull_up(PIN_EYES_SDA);
+
+    gpio_init(PIN_EYES_SCL);
+    gpio_set_function(PIN_EYES_SCL, GPIO_FUNC_I2C);
+    gpio_pull_up(PIN_EYES_SCL);
+
+    i2c_init(EYES_I2C, EYES_I2C_FREQ_HZ);
+
+    u8g2_pico_set_i2c(EYES_I2C);
+    // Await i2c startup
+    sleep_ms(1);
+
+    u8g2_Setup_sh1106_i2c_128x64_noname_f(&leye, U8G2_R0, u8x8_byte_pico_hw_i2c, u8x8_gpio_and_delay_pico);
+    u8g2_SetI2CAddress(&leye.u8x8, 0x3C << 1);
+    u8g2_InitDisplay(&leye);
+    u8g2_SetPowerSave(&leye, 0);
+
+    u8g2_Setup_sh1106_i2c_128x64_noname_f(&reye, U8G2_R0, u8x8_byte_pico_hw_i2c, u8x8_gpio_and_delay_pico);
+    u8g2_SetI2CAddress(&reye.u8x8, 0x3D << 1);
+    u8g2_InitDisplay(&reye);
+    u8g2_SetPowerSave(&reye, 0);
+    
+    u8g2_ClearBuffer(&leye);
+    u8g2_SetFont(&leye, u8g2_font_6x10_tf);
+    u8g2_DrawStr(&leye, 0, 12, "Hello World!");
+    uint32_t t1 = to_ms_since_boot(get_absolute_time());
+    u8g2_pico_send_buffer(&leye);
+    if (DEBUG) printf("[INIT] Standard Screen Write in: %lums\n", to_ms_since_boot(get_absolute_time()) - t1);
+
+    u8g2_ClearBuffer(&reye);
+    u8g2_SetFont(&reye, u8g2_font_6x10_tf);
+    u8g2_DrawStr(&reye, 0, 12, "Hello World!");
+    u8g2_pico_send_buffer(&reye);
+
+    if (DEBUG) printf("[INIT] Eyes Ready\n");
+    /* End Eyes Initialization */
+
+    /* SD Card Initialization */
     sd_mutex = xSemaphoreCreateMutex();
 
     FRESULT fr;
@@ -97,11 +251,15 @@ void speaker_init() {
         sleep_ms(2000);
     }
     if (DEBUG) printf("[INIT] SD Card Ready\n");
+    /* End SD Card Initialization */
+
+    if (DEBUG) printf("[INIT] Initialization Completed in: %lums\n", to_ms_since_boot(get_absolute_time()) - t0);
 }
 
 int main() {
     speaker_init();
 
+    xTaskCreateAffinitySet(TaskEYES, "TaskEYES", 1024, NULL, 1, 1, NULL);
     xTaskCreateAffinitySet(TaskAUDIO, "TaskAUDIO", 4096, NULL, 1, 2, NULL);
 
     vTaskStartScheduler();

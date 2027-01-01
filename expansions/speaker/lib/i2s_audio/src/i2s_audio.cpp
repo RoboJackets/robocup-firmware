@@ -128,7 +128,7 @@ int I2S_Player::play(void) {
 }
 
 int I2S_Player::close(void) {
-    if (!_open_file || f_close(&_file) != FR_OK) return -1;
+    if (!_file_open || f_close(&_file) != FR_OK) return -1;
     return 0;
 }
 
@@ -153,7 +153,7 @@ int I2S_Player::load(const char* path) {
     _tail = 0;
     _fill_buf_a = false;
     _fill_buf_b = false;
-    _open_file = true;
+    _file_open = true;
     return 0;
 }
 

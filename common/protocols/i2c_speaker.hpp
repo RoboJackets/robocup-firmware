@@ -1,5 +1,7 @@
 #pragma once
 
+#define SPK_I2C_ADDRESS 0x27
+
 /* I2C Register Layout */
 // Stores SPK_WHO_AM_I for connection test (R uint8_t)
 #define SPK_REG_WHO_AM_I 0x00

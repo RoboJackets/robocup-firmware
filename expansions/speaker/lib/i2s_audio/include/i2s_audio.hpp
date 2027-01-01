@@ -45,7 +45,7 @@ private:
     int _dma_chan_a;
     int _dma_chan_b;
     FIL _file;
-    bool _open_file = false;
+    bool _file_open = false;
     uint32_t _rate = 44100;
     uint8_t _vol = 15;
     uint16_t _chans = 2;
