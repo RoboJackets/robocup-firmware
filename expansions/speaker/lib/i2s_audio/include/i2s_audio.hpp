@@ -12,19 +12,66 @@
 #include "ff.h"
 #include "f_util.h"
 
+// Size of DMA buffers (btyes)
 #define AUDIO_BUFFER_SIZE 2048
+// Maximum allowed volume
 #define MAX_VOLUME 20
 
 class I2S_Player {
 public:
     I2S_Player(uint8_t din_pin, uint8_t bclk_pin);
 
+    /**
+     * Player initializer starts DMA engines
+     */
     void begin(void);
+
+    /**
+     * Loads given file path as new wav file and prepares to play
+     * 
+     * @param path path to file
+     * 
+     * @return 0 on success
+     * 
+     * @note Accesses SD card
+     */
     int load(const char* path);
+
+    /**
+     * Checks and fills DMA buffers if needed
+     * 
+     * @return 0 on success
+     * 
+     * @note Accesses SD card
+     */
     int play(void);
+
+    /**
+     * Closes current wav file
+     * 
+     * @return 0 on success
+     * 
+     * @note Accesses SD card
+     */
     int close(void);
+
+    /**
+     * Flushes DMA buffers immediately stopping audio
+     */
     void flush(void);
+
+    /**
+     * Check for buffer needs
+     * 
+     * @return true if either buffer needs filled
+     */
     bool need_servicing(void);
+
+    /**
+     * Sets the volume level
+     * 
+     * @param vol new volume
+     */
     void set_volume(uint8_t vol);
 
 private:

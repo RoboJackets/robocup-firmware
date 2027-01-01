@@ -4,13 +4,14 @@ int EYE_Player::load(const char* path) {
     if (_file_open && EYE_Player::close() != 0) return -1;
     if (f_open(&_file, path, FA_READ) != FR_OK) return -1;
     
+    // Read header
     uint8_t hdr[EYE_HEADER];
     UINT br;
     if (f_read(&_file, hdr, EYE_HEADER, &br) != FR_OK || br != EYE_HEADER || memcmp(hdr, "EYE1", 4) != 0) {
         f_close(&_file);
         return -2;
     }
-
+    // Extract info
     _frames = hdr[4] | (hdr[5] << 8);
     _delay_ms = hdr[6] | (hdr[7] << 8);
     _idx = 0;

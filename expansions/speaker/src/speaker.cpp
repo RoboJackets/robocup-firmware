@@ -7,6 +7,7 @@ struct i2c_mem_t {
     bool mem_address_written;
 } context;
 
+// Button state information
 struct btn_t {
     // True if pressed (must set false to consume)
     volatile bool pressed = false;
@@ -14,6 +15,7 @@ struct btn_t {
     volatile uint32_t last_pressed = 0;
 } btn1, btn2;
 
+// Mutex protecting SD card access
 SemaphoreHandle_t sd_mutex;
 
 static I2S_Player i2sp(PIN_DIN, PIN_BCLK);
@@ -22,10 +24,12 @@ static EYE_Player ep;
 static u8g2_t leye;
 static u8g2_t reye;
 
+// Okish read for 16b register values
 static inline uint16_t reg_read16(uint8_t reg) {
     return *(volatile uint16_t*) &(context.mem[reg]);
 }
 
+// Okish write for 16b register values
 static inline void reg_write16(uint8_t reg, uint16_t data) {
     *(volatile uint16_t*) &context.mem[reg] = data;
 }
@@ -368,5 +372,6 @@ int main() {
 
     vTaskStartScheduler();
 
+    // Should never reach here
     while (true) tight_loop_contents();
 }

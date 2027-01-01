@@ -8,8 +8,20 @@
 
 static i2c_inst_t *s_i2c;
 
+/**
+ * select the i2c port for the display
+ * 
+ * @param i2c i2c port
+ */
 void u8g2_pico_set_i2c(i2c_inst_t *i2c) { s_i2c = i2c; }
 
+/**
+ * Custom buffer send command for 2x speedup
+ * 
+ * @param u8g2 display to send to
+ * 
+ * @return true if success, false otherwise
+ */
 bool u8g2_pico_send_buffer(u8g2_t *u8g2) {
     // 6 bytes of commands (3 x [0x80, cmd]) + 0x40 data control byte + 128 pixels
     static uint8_t tx[7 + 128];
@@ -32,6 +44,7 @@ bool u8g2_pico_send_buffer(u8g2_t *u8g2) {
     return true;
 }
 
+// Override for pico functionality
 uint8_t u8x8_byte_pico_hw_i2c(u8x8_t *u8x8, uint8_t msg, uint8_t arg_int, void *arg_ptr) {
     static uint8_t buf[32];
     static uint8_t len;
@@ -55,6 +68,7 @@ uint8_t u8x8_byte_pico_hw_i2c(u8x8_t *u8x8, uint8_t msg, uint8_t arg_int, void *
     return 1;
 }
 
+// Override for pico functionality
 uint8_t u8x8_gpio_and_delay_pico(u8x8_t *u8x8, uint8_t msg, uint8_t arg_int, void *arg_ptr) {
     switch (msg) {
     case U8X8_MSG_GPIO_AND_DELAY_INIT:
