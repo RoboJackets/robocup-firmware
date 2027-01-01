@@ -105,3 +105,6 @@ static_assert(CONFIG_SIZE_KB % 4 == 0,
 
 // How many blocks to rotate through for wear leveling
 #define CONFIG_NUM_BLOCKS 4 // 4 rotating blocks
+//INIT handshake
+#define INIT_PERIOD_US 100000   // resend INIT every 100ms (100,000us) until answered
+#define LINK_TIMEOUT_US 500000  // link is considered lost after 500ms with no ping
