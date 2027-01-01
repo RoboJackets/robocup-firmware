@@ -87,7 +87,7 @@ void TaskAUDIO(void* pvParameters) {
     i2sp.begin();
 
     for (;;) {
-        uint16_t new_track = reg_read16(SPK_REG_TRACK);
+        uint16_t new_track = reg_read16((uint8_t)SpeakerReg::Track);
 
         if (new_track != last_track) {
             if (loaded) {
@@ -120,7 +120,7 @@ void TaskAUDIO(void* pvParameters) {
             continue;
         }
 
-        i2sp.set_volume(context.mem[SPK_REG_VOLUME]);
+        i2sp.set_volume(context.mem[(uint8_t)SpeakerReg::Volume]);
 
         xSemaphoreTake(sd_mutex, portMAX_DELAY);
         int status = i2sp.play();
@@ -133,7 +133,7 @@ void TaskAUDIO(void* pvParameters) {
             i2sp.close();
             xSemaphoreGive(sd_mutex);
             loaded = false;
-            reg_write16(SPK_REG_TRACK, SPK_STOP);
+            reg_write16((uint8_t)SpeakerReg::Track, SPK_STOP);
             continue;
         }
 
@@ -147,7 +147,7 @@ void TaskEYES(void* pvParameters) {
     TickType_t last_wake = xTaskGetTickCount();
 
     for (;;) {
-        uint16_t new_anim = reg_read16(SPK_REG_ANIM);
+        uint16_t new_anim = reg_read16((uint8_t)SpeakerReg::Animation);
 
         if (new_anim != last_anim) {
             if (loaded) {
@@ -189,7 +189,7 @@ void TaskEYES(void* pvParameters) {
             ep.close();
             xSemaphoreGive(sd_mutex);
             loaded = false;
-            reg_write16(SPK_REG_ANIM, SPK_STOP);
+            reg_write16((uint8_t)SpeakerReg::Animation, SPK_STOP);
             continue;
         }
 
@@ -220,18 +220,18 @@ void TaskBTNS(void* pvParameters) {
             switch (mode) {
                 case 0:
                     track_idx++;
-                    reg_write16(SPK_REG_TRACK, track_idx);
+                    reg_write16((uint8_t)SpeakerReg::Track, track_idx);
                     if (DEBUG) printf("[BTNS] 1 Pressed (Track %d -> %d)\n", track_idx - 1, track_idx);
                     break;
                 case 1:
                     anim_idx++;
-                    reg_write16(SPK_REG_ANIM, anim_idx);
+                    reg_write16((uint8_t)SpeakerReg::Animation, anim_idx);
                     if (DEBUG) printf("[BTNS] 1 Pressed (Anim %d -> %d)\n", anim_idx - 1, anim_idx);
                     break;
                 case 2:
-                    uint8_t vol = context.mem[SPK_REG_VOLUME];
+                    uint8_t vol = context.mem[(uint8_t)SpeakerReg::Volume];
                     uint8_t new_vol = (vol < MAX_VOLUME ? vol + 1 : MAX_VOLUME);
-                    context.mem[SPK_REG_VOLUME] = new_vol;
+                    context.mem[(uint8_t)SpeakerReg::Volume] = new_vol;
                     if (DEBUG) printf("[BTNS] 1 Pressed (Vol %d -> %d)\n", vol, new_vol);
                     break;
             }
@@ -241,18 +241,18 @@ void TaskBTNS(void* pvParameters) {
             switch (mode) {
                 case 0:
                     track_idx--;
-                    reg_write16(SPK_REG_TRACK, track_idx);
+                    reg_write16((uint8_t)SpeakerReg::Track, track_idx);
                     if (DEBUG) printf("[BTNS] 2 Pressed (Track %d -> %d)\n", track_idx + 1, track_idx);
                     break;
                 case 1:
                     anim_idx--;
-                    reg_write16(SPK_REG_ANIM, anim_idx);
+                    reg_write16((uint8_t)SpeakerReg::Animation, anim_idx);
                     if (DEBUG) printf("[BTNS] 2 Pressed (Anim %d -> %d)\n", anim_idx + 1, anim_idx);
                     break;
                 case 2:
-                    uint8_t vol = context.mem[SPK_REG_VOLUME];
+                    uint8_t vol = context.mem[(uint8_t)SpeakerReg::Volume];
                     uint8_t new_vol = (vol > 0 ? vol - 1 : 0);
-                    context.mem[SPK_REG_VOLUME] = new_vol;
+                    context.mem[(uint8_t)SpeakerReg::Volume] = new_vol;
                     if (DEBUG) printf("[BTNS] 2 Pressed (Vol %d -> %d)\n", vol, new_vol);
                     break;
             }
@@ -278,8 +278,8 @@ void speaker_init() {
 
     // Clear I2C Space
     memset(&context, 0, sizeof(context));
-    context.mem[SPK_REG_WHO_AM_I] = SPK_WHO_AM_I;
-    context.mem[SPK_REG_VOLUME] = DEFAULT_VOLUME;
+    context.mem[(uint8_t)SpeakerReg::WhoAmI] = SPK_WHO_AM_I;
+    context.mem[(uint8_t)SpeakerReg::Volume] = DEFAULT_VOLUME;
 
     i2c_init(CTRL_I2C, I2C_CTRL_FREQ_HZ);
     i2c_slave_init(CTRL_I2C, SPK_I2C_ADDRESS, &i2c_slave_handler);
