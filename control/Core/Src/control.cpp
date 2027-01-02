@@ -285,12 +285,12 @@ static void TaskPower(void* pvParameters) {
         // every pdMS_TO_TICKS(100): send a PING, and sent++ if send() returns 0
         if (now - last_ping >= pdMS_TO_TICKS(100)){
             last_ping = now;
-            POWER_PING_MSG ping;
-            if (power_link.send(&ping, POWER_PING) == 0)
+            PowerProtocol::PingMsg ping;
+            if (power_link.send(&ping, PowerProtocol::MsgType::Ping) == 0)
                 sent++;
         }
-        // if receive(pdMS_TO_TICKS(10)) is true and message()[2] is POWER_PONG: pongs++
-        if (power_link.receive(pdMS_TO_TICKS(10)) && power_link.message()[2] == POWER_PONG)
+        // if receive(pdMS_TO_TICKS(10)) is true and type() is Pong: pongs++
+        if (power_link.receive(pdMS_TO_TICKS(10)) && power_link.type() == PowerProtocol::MsgType::Pong)
             pongs++;
         // every pdMS_TO_TICKS(1000): print sent and pongs
         if (now - last_print >= pdMS_TO_TICKS(1000)){

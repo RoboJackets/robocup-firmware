@@ -5,7 +5,6 @@ PowerLink::PowerLink (UART_HandleTypeDef* uart, SemaphoreHandle_t& uart_lock) : 
     _rx_stream = NULL;
     _rx_byte = 0;
     _seq = 0;
-    power_parser_reset(&_parser);
 }
 
 int PowerLink::begin(void) {
@@ -19,14 +18,14 @@ int PowerLink::begin(void) {
     return 0;
 }
 
-int PowerLink::send(void* msg, uint8_t msg_type) {
+int PowerLink::send(void* msg, PowerProtocol::MsgType msg_type) {
     if (_lock == NULL) 
         return -1;
     if (xSemaphoreTake(_lock, pdMS_TO_TICKS(POWER_UART_TIMEOUT_MS)) != pdTRUE) 
         return -1;
 
     int result = -1;
-    uint8_t len = power_msg_finish(msg, msg_type, _seq);
+    uint8_t len = PowerProtocol::finish_message(msg, msg_type, _seq);
     if (len != 0) {
         if (HAL_UART_Transmit(_uart, (uint8_t *)msg, len, POWER_UART_TIMEOUT_MS) == HAL_OK) result = 0;
         _seq++;
@@ -37,11 +36,18 @@ int PowerLink::send(void* msg, uint8_t msg_type) {
 }
 
 bool PowerLink::receive(TickType_t wait) {
+    if (_parser.next()) return true; // one may already be waiting
+
     uint8_t byte;
-    while (xStreamBufferReceive(_rx_stream, &byte, 1, wait) == 1) {
-        if (power_parser_feed(&_parser, byte)) return true;
-        wait = 0; // only sleep for the first byte
+    bool got_byte = false;
+    while (xStreamBufferReceive(_rx_stream, &byte, 1, got_byte ? 0 : wait) == 1) {
+        got_byte = true; // only sleep for the first byte
+        _parser.push(byte);
+        if (_parser.next()) return true;
     }
+
+    // Nothing arrived the whole time, so skip anything that was cut off
+    if (!got_byte && wait > 0) return _parser.next(true);
     return false;
 }
 
