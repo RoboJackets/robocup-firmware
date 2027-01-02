@@ -16,12 +16,14 @@
 #include "imu.hpp"
 #include "display.hpp"
 #include "leds.hpp"
+#include "power.hpp"
 
 #include "types.hpp"
 #include "config.hpp"
 
 SemaphoreHandle_t status_lock;
 SemaphoreHandle_t command_lock;
+SemaphoreHandle_t power_uart_lock;
 
 // TBD by radio
 bool alive = true;
@@ -53,6 +55,8 @@ static struct btn_t {
 static Display display;
 static LEDs leds(&hspi6);
 
+static PowerLink power_link(&huart10, power_uart_lock);
+
 // Button ISR
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
     uint32_t t = HAL_GetTick();
@@ -68,6 +72,14 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
         btn2.pressed = true;
         btn2.last_pressed = t;
     }
+}
+
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart) {
+    if (huart == &huart10) power_link.on_rx_byte();
+}
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef* huart) {
+    if (huart == &huart10) power_link.on_error();
 }
 
 // Demo count test
@@ -257,6 +269,37 @@ static void TaskKicker(void* pvParameters) {
     }
 }
 
+static void TaskPower(void* pvParameters) {
+    while (power_link.begin() != 0) {
+        printf("POWER UART failed to initialize\n");
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+
+    uint32_t sent = 0;
+    uint32_t pongs = 0;
+    TickType_t last_ping = 0;
+    TickType_t last_print = 0;
+    //full ping pong test
+    for(;;) {
+        TickType_t now = xTaskGetTickCount();
+        // every pdMS_TO_TICKS(100): send a PING, and sent++ if send() returns 0
+        if (now - last_ping >= pdMS_TO_TICKS(100)){
+            last_ping = now;
+            PowerProtocol::PingMsg ping;
+            if (power_link.send(&ping, PowerProtocol::MsgType::Ping) == 0)
+                sent++;
+        }
+        // if receive(pdMS_TO_TICKS(10)) is true and type() is Pong: pongs++
+        if (power_link.receive(pdMS_TO_TICKS(10)) && power_link.type() == PowerProtocol::MsgType::Pong)
+            pongs++;
+        // every pdMS_TO_TICKS(1000): print sent and pongs
+        if (now - last_print >= pdMS_TO_TICKS(1000)){
+            last_print = now;
+            printf("sent: %lu, recieved: %lu\n", sent, pongs);
+        }
+    }
+}
+
 extern "C" void control_init(void) {
     /* USB Initialization */
     USB_Print_Init();
@@ -267,6 +310,7 @@ extern "C" void control_init(void) {
     // Init access mutexes
     status_lock = xSemaphoreCreateMutex();
     command_lock = xSemaphoreCreateMutex();
+    power_uart_lock = xSemaphoreCreateMutex();
     // Clear statuses
     memset((uint8_t*)&command, 0, sizeof(command));
     memset((uint8_t*)&status, 0, sizeof(status));
@@ -296,6 +340,12 @@ extern "C" void control_init(void) {
     /* Display Initialization */
     xTaskCreate(TaskDisplay, "TaskDisplay", 512, NULL, tskIDLE_PRIORITY + 1, NULL);
     /* End Display Initialization */
+
+    /* Power Initialization */
+    MX_USART10_UART_Init();
+    xTaskCreate(TaskPower, "TaskPower", 512, NULL, tskIDLE_PRIORITY + 3, NULL);
+    
+    /* End Power Initialization */
 
     // Temp demo task
     xTaskCreate(TaskTEST, "TaskTEST", 512, NULL, tskIDLE_PRIORITY + 0, NULL);
